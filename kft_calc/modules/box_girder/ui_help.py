@@ -5,6 +5,8 @@ Hanya keterangan: arti simbol, satuan, asal ukur, dan pasal AASHTO LRFD 2020
 yang sudah dipakai di core.py. Tidak ada rumus atau nilai baru di sini.
 """
 
+from kft_calc.shared.ui_help import REPORT_HELP
+
 HELP: dict[str, str] = {
     # ── Halaman ──
     "page": "Satu penampang: satu set gaya terfaktor, laporan PDF lengkap. "
@@ -156,6 +158,8 @@ HELP: dict[str, str] = {
     "checked_by": "Pemeriksa laporan (wajib diisi).",
     "reviewer": "Reviewer laporan.",
     "output_format": "PDF siap lampir, atau file .typ (sumber Typst) untuk diedit.",
+    "io_save": REPORT_HELP["io_save"],
+    "io_load": REPORT_HELP["io_load"],
 
     # ── Batch ──
     "b_fpe": "Tegangan efektif untuk tendon yang kolom fpe-nya kosong di CSV (MPa).",

@@ -17,9 +17,11 @@ from kft_calc.modules.confinement.core import (
 from kft_calc.modules.confinement.figures import fig_input_confinement
 from kft_calc.modules.confinement.ui_help import HELP
 from kft_calc.shared.renderer import render_report
+from kft_calc.shared.ui_state import file_stem, keyed, save_load_panel
 
 # Path ke report template
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
+ENUM_KEYS = {"in_output_format": OutputFormat}
 
 
 def main() -> None:
@@ -38,6 +40,7 @@ def main() -> None:
     # ─── SIDEBAR: Input Parameter ────────────────────────────────────────
 
     with st.sidebar:
+        io_slot = st.container()
         st.header("⚙️ Parameter Material & Geometri")
 
         st.subheader("Material")
@@ -45,17 +48,17 @@ def main() -> None:
             "f'c — Kuat tekan beton (MPa)",
             min_value=1.0,
             max_value=100.0,
-            value=30.0,
             step=5.0,
             help=HELP["fc"],
+            key=keyed(st, "in_fc", 30.0),
         )
         fyh = st.number_input(
             "fyh — Tegangan leleh tulangan transversal (MPa)",
             min_value=1.0,
             max_value=1000.0,
-            value=420.0,
             step=10.0,
             help=HELP["fyh"],
+            key=keyed(st, "in_fyh", 420.0),
         )
 
         st.subheader("Geometri")
@@ -63,41 +66,59 @@ def main() -> None:
             "D — Diameter kolom (mm)",
             min_value=100.0,
             max_value=10000.0,
-            value=1500.0,
             step=100.0,
             help=HELP["D"],
+            key=keyed(st, "in_D", 1500.0),
         )
         cover = st.number_input(
             "Cover — Selimut beton (mm)",
             min_value=10.0,
             max_value=199.0,
-            value=50.0,
             step=5.0,
             help=HELP["cover"],
+            key=keyed(st, "in_cover", 50.0),
         )
         d_sp = st.number_input(
             "d_sp — Diameter tulangan spiral (mm)",
             min_value=1.0,
             max_value=50.0,
-            value=22.0,
             step=1.0,
             help=HELP["d_sp"],
+            key=keyed(st, "in_d_sp", 22.0),
         )
 
         st.divider()
         st.header("📋 Informasi Laporan")
 
-        element_id = st.text_input("ID Elemen", value="PIER-01",
-                                   help=HELP["element_id"])
-        client = st.text_input("Nama Klien", value="Client", help=HELP["client"])
-        project = st.text_input("Nama Proyek", value="Project", help=HELP["project"])
-        project_number = st.text_input("Nomor Proyek", value="0001",
-                                       help=HELP["project_number"])
-        job = st.text_input("Nomor Pekerjaan", value="001", help=HELP["job"])
-        version = st.text_input("Versi Dokumen", value="V1", help=HELP["version"])
-        engineer = st.text_input("Engineer", value="KFT", help=HELP["engineer"])
-        checked_by = st.text_input("Checked By", value="AD", help=HELP["checked_by"])
-        reviewer = st.text_input("Reviewer", value="AD", help=HELP["reviewer"])
+        element_id = st.text_input(
+
+            "ID Elemen", help=HELP["element_id"],
+
+            key=keyed(st, "in_element_id", "PIER-01"))
+        client = st.text_input(
+            "Nama Klien", help=HELP["client"],
+            key=keyed(st, "in_client", "Client"))
+        project = st.text_input(
+            "Nama Proyek", help=HELP["project"],
+            key=keyed(st, "in_project", "Project"))
+        project_number = st.text_input(
+            "Nomor Proyek", help=HELP["project_number"],
+            key=keyed(st, "in_project_number", "0001"))
+        job = st.text_input(
+            "Nomor Pekerjaan", help=HELP["job"],
+            key=keyed(st, "in_job", "001"))
+        version = st.text_input(
+            "Versi Dokumen", help=HELP["version"],
+            key=keyed(st, "in_version", "V1"))
+        engineer = st.text_input(
+            "Engineer", help=HELP["engineer"],
+            key=keyed(st, "in_engineer", "KFT"))
+        checked_by = st.text_input(
+            "Checked By", help=HELP["checked_by"],
+            key=keyed(st, "in_checked_by", "AD"))
+        reviewer = st.text_input(
+            "Reviewer", help=HELP["reviewer"],
+            key=keyed(st, "in_reviewer", "AD"))
 
         st.divider()
         st.header("📄 Format Output")
@@ -107,9 +128,16 @@ def main() -> None:
             format_func=lambda x: (
                 "📑 PDF (default)" if x == OutputFormat.PDF else "📝 Typst (.typ)"
             ),
-            index=0,
             help=HELP["output_format"],
+            key=keyed(st, "in_output_format", OutputFormat.PDF),
         )
+
+        with io_slot:
+            save_load_panel(
+                st, "confinement", stem=file_stem("confinement", project, element_id),
+                enum_keys=ENUM_KEYS,
+                help_save=HELP["io_save"], help_load=HELP["io_load"],
+            )
 
     # ─── MAIN AREA: Kalkulasi & Hasil ─────────────────────────────────────
 

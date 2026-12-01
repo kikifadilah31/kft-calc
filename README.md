@@ -108,6 +108,13 @@ tiang dan penampang kritis punching shear, penampang dan spiral confinement, dim
 box girder), dan setiap input punya ikon **?** berisi arti, satuan, dan asal ukurnya. Gambar
 notasi yang sama juga dimuat di laporan PDF.
 
+**Simpan dan muat input.** Di atas input setiap modul ada panel *💾 Simpan / muat input*:
+*Simpan input* mengunduh semua input halaman (termasuk pilihan input manual, tabel tendon box
+girder, dan kop laporan) ke file `.json`; saat ada revisi, unggah file itu di *Muat input*, ubah
+yang perlu, lalu klik **Hitung**. Input yang tidak ada di file (misalnya file dari versi lama)
+memakai nilai bawaan, dan file modul lain ditolak. Membaca file ini lewat CLI masih direncanakan.
+Pengaturan batch box girder tidak ikut disimpan.
+
 Setiap modul memisahkan:
 
 - `core.py`: model input/output Pydantic dan perhitungan murni (tanpa I/O).

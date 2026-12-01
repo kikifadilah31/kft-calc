@@ -18,8 +18,10 @@ from kft_calc.modules.punching_shear.core import (
 from kft_calc.modules.punching_shear.figures import fig_input_punching
 from kft_calc.modules.punching_shear.ui_help import HELP
 from kft_calc.shared.renderer import render_report
+from kft_calc.shared.ui_state import file_stem, keyed, save_load_panel
 
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
+ENUM_KEYS = {"in_position": PilePosition, "in_output_format": OutputFormat}
 
 
 def main() -> None:
@@ -36,6 +38,7 @@ def main() -> None:
     st.caption("Referensi: AASHTO LRFD Bridge Design Specifications 2020")
 
     with st.sidebar:
+        io_slot = st.container()
         st.header("⚙️ Parameter Input")
 
         st.subheader("Beban")
@@ -43,9 +46,9 @@ def main() -> None:
             "P_u - Beban aksial terfaktor (kN)",
             min_value=1.0,
             max_value=100000.0,
-            value=12100.0,
             step=100.0,
             help=HELP["P_u"],
+            key=keyed(st, "in_P_u", 12100.0),
         )
 
         st.subheader("Material")
@@ -53,9 +56,9 @@ def main() -> None:
             "f'c - Kuat tekan beton (MPa)",
             min_value=1.0,
             max_value=100.0,
-            value=35.0,
             step=5.0,
             help=HELP["fc"],
+            key=keyed(st, "in_fc", 35.0),
         )
 
         st.subheader("Geometri Tiang")
@@ -63,9 +66,9 @@ def main() -> None:
             "D - Diameter tiang (mm)",
             min_value=100.0,
             max_value=5000.0,
-            value=1800.0,
             step=100.0,
             help=HELP["D"],
+            key=keyed(st, "in_D", 1800.0),
         )
 
         st.subheader("Geometri Pilecap")
@@ -73,33 +76,33 @@ def main() -> None:
             "t - Tebal pilecap (mm)",
             min_value=100.0,
             max_value=10000.0,
-            value=3000.0,
             step=100.0,
             help=HELP["t"],
+            key=keyed(st, "in_t", 3000.0),
         )
         cover = st.number_input(
             "Cover - Selimut beton (mm)",
             min_value=10.0,
             max_value=200.0,
-            value=50.0,
             step=5.0,
             help=HELP["cover"],
+            key=keyed(st, "in_cover", 50.0),
         )
         a_1 = st.number_input(
             "a_1 - Jarak tepi pile ke tepi pilecap arah 1 (mm)",
             min_value=1.0,
             max_value=10000.0,
-            value=2597.6,
             step=50.0,
             help=HELP["a_1"],
+            key=keyed(st, "in_a_1", 2597.6),
         )
         a_2 = st.number_input(
             "a_2 - Jarak tepi pile ke tepi pilecap arah 2 (mm)",
             min_value=1.0,
             max_value=10000.0,
-            value=2597.6,
             step=50.0,
             help=HELP["a_2"],
+            key=keyed(st, "in_a_2", 2597.6),
         )
 
         st.subheader("Posisi Tiang")
@@ -111,37 +114,54 @@ def main() -> None:
                 PilePosition.EDGE: "Edge (tiang tepi)",
                 PilePosition.INNER: "Inner (tiang dalam)",
             }[x],
-            index=0,
             help=HELP["position"],
+            key=keyed(st, "in_position", PilePosition.CORNER),
         )
 
         st.subheader("b_o Override (Opsional)")
         use_bo_override = st.checkbox("Override b_o secara manual",
-                                      help=HELP["use_bo_override"])
+                                      help=HELP["use_bo_override"],
+                                      key=keyed(st, "in_use_bo_override", False))
         bo_override = None
         if use_bo_override:
             bo_override = st.number_input(
                 "b_o manual (mm)",
                 min_value=1.0,
                 max_value=100000.0,
-                value=10000.0,
                 step=100.0,
                 help=HELP["bo_override"],
+                key=keyed(st, "in_bo_override", 10000.0),
             )
 
         st.divider()
         st.header("📋 Informasi Laporan")
-        element_id = st.text_input("ID Elemen", value="PILECAP-01",
-                                   help=HELP["element_id"])
-        client = st.text_input("Nama Klien", value="Client", help=HELP["client"])
-        project = st.text_input("Nama Proyek", value="Project", help=HELP["project"])
-        project_number = st.text_input("Nomor Proyek", value="0001",
-                                       help=HELP["project_number"])
-        job = st.text_input("Nomor Pekerjaan", value="001", help=HELP["job"])
-        version = st.text_input("Versi Dokumen", value="V1", help=HELP["version"])
-        engineer = st.text_input("Engineer", value="KFT", help=HELP["engineer"])
-        checked_by = st.text_input("Checked By", value="AD", help=HELP["checked_by"])
-        reviewer = st.text_input("Reviewer", value="AD", help=HELP["reviewer"])
+        element_id = st.text_input(
+            "ID Elemen", help=HELP["element_id"],
+            key=keyed(st, "in_element_id", "PILECAP-01"))
+        client = st.text_input(
+            "Nama Klien", help=HELP["client"],
+            key=keyed(st, "in_client", "Client"))
+        project = st.text_input(
+            "Nama Proyek", help=HELP["project"],
+            key=keyed(st, "in_project", "Project"))
+        project_number = st.text_input(
+            "Nomor Proyek", help=HELP["project_number"],
+            key=keyed(st, "in_project_number", "0001"))
+        job = st.text_input(
+            "Nomor Pekerjaan", help=HELP["job"],
+            key=keyed(st, "in_job", "001"))
+        version = st.text_input(
+            "Versi Dokumen", help=HELP["version"],
+            key=keyed(st, "in_version", "V1"))
+        engineer = st.text_input(
+            "Engineer", help=HELP["engineer"],
+            key=keyed(st, "in_engineer", "KFT"))
+        checked_by = st.text_input(
+            "Checked By", help=HELP["checked_by"],
+            key=keyed(st, "in_checked_by", "AD"))
+        reviewer = st.text_input(
+            "Reviewer", help=HELP["reviewer"],
+            key=keyed(st, "in_reviewer", "AD"))
 
         st.divider()
         st.header("📄 Format Output")
@@ -151,9 +171,17 @@ def main() -> None:
             format_func=lambda x: (
                 "📑 PDF (default)" if x == OutputFormat.PDF else "📝 Typst (.typ)"
             ),
-            index=0,
             help=HELP["output_format"],
+            key=keyed(st, "in_output_format", OutputFormat.PDF),
         )
+
+        with io_slot:
+            save_load_panel(
+                st, "punching_shear", stem=file_stem("punching_shear", project,
+                                                     element_id),
+                enum_keys=ENUM_KEYS,
+                help_save=HELP["io_save"], help_load=HELP["io_load"],
+            )
 
     with st.expander("Ilustrasi notasi (denah tiang dan potongan pilecap)",
                      expanded=True):

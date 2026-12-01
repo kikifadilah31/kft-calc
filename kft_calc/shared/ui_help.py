@@ -11,5 +11,9 @@ REPORT_HELP: dict[str, str] = {
     "engineer": "Nama/inisial engineer di kop laporan.",
     "checked_by": "Pemeriksa laporan (wajib diisi).",
     "reviewer": "Reviewer laporan.",
+    "io_save": "Unduh semua input halaman ini (termasuk pilihan input manual dan "
+               "kop laporan) ke file .json untuk dipakai lagi saat revisi.",
+    "io_load": "Unggah file .json hasil Simpan input; semua input terisi kembali "
+               "lalu klik Hitung. Input yang tidak ada di file memakai nilai bawaan.",
     "output_format": "PDF siap lampir, atau file .typ (sumber Typst) untuk diedit.",
 }

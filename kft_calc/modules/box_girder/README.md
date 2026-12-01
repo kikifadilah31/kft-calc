@@ -62,6 +62,10 @@ dan pasal terkait. Tab **Geometri & properti** menampilkan gambar notasi dimensi
 menampilkan asal pengukuran y_p (dari serat atas) dan x_p (dari centerline box); keduanya digambar
 berskala dari nilai input saat ini.
 
+Panel **💾 Simpan / muat input** di atas tab menyimpan semua input halaman satu penampang ke file
+`.json` (termasuk checkbox input manual, tabel tendon, dan kop laporan) dan memuatnya kembali
+untuk revisi. Pengaturan halaman batch tidak ikut disimpan; CSV model tetap diunggah ulang.
+
 
 - **Material**: f'c, f_y (≤ 420 MPa), f_pu, f_py/f_pu, f_pe, E_p, E_s, λ, w_c.
 - **Geometri**: tinggi, lebar dan tebal pelat atas/bawah, tebal web, kantilever. Web boleh miring
