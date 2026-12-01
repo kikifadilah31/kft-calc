@@ -15,6 +15,8 @@ from kft_calc.modules.punching_shear.core import (
     PunchingShearOutput,
     calculate_punching_shear,
 )
+from kft_calc.modules.punching_shear.figures import fig_input_punching
+from kft_calc.modules.punching_shear.ui_help import HELP
 from kft_calc.shared.renderer import render_report
 
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
@@ -58,6 +60,7 @@ def main() -> None:
             max_value=100000.0,
             value=12100.0,
             step=100.0,
+            help=HELP["P_u"],
         )
 
         st.subheader("Material")
@@ -67,6 +70,7 @@ def main() -> None:
             max_value=100.0,
             value=35.0,
             step=5.0,
+            help=HELP["fc"],
         )
 
         st.subheader("Geometri Tiang")
@@ -76,6 +80,7 @@ def main() -> None:
             max_value=5000.0,
             value=1800.0,
             step=100.0,
+            help=HELP["D"],
         )
 
         st.subheader("Geometri Pilecap")
@@ -85,6 +90,7 @@ def main() -> None:
             max_value=10000.0,
             value=3000.0,
             step=100.0,
+            help=HELP["t"],
         )
         cover = st.number_input(
             "Cover - Selimut beton (mm)",
@@ -92,6 +98,7 @@ def main() -> None:
             max_value=200.0,
             value=50.0,
             step=5.0,
+            help=HELP["cover"],
         )
         a_1 = st.number_input(
             "a_1 - Jarak tepi pile ke tepi pilecap arah 1 (mm)",
@@ -99,6 +106,7 @@ def main() -> None:
             max_value=10000.0,
             value=2597.6,
             step=50.0,
+            help=HELP["a_1"],
         )
         a_2 = st.number_input(
             "a_2 - Jarak tepi pile ke tepi pilecap arah 2 (mm)",
@@ -106,6 +114,7 @@ def main() -> None:
             max_value=10000.0,
             value=2597.6,
             step=50.0,
+            help=HELP["a_2"],
         )
 
         st.subheader("Posisi Tiang")
@@ -118,10 +127,12 @@ def main() -> None:
                 PilePosition.INNER: "Inner (tiang dalam)",
             }[x],
             index=0,
+            help=HELP["position"],
         )
 
         st.subheader("b_o Override (Opsional)")
-        use_bo_override = st.checkbox("Override b_o secara manual")
+        use_bo_override = st.checkbox("Override b_o secara manual",
+                                      help=HELP["use_bo_override"])
         bo_override = None
         if use_bo_override:
             bo_override = st.number_input(
@@ -130,19 +141,22 @@ def main() -> None:
                 max_value=100000.0,
                 value=10000.0,
                 step=100.0,
+                help=HELP["bo_override"],
             )
 
         st.divider()
         st.header("📋 Informasi Laporan")
-        element_id = st.text_input("ID Elemen", value="PILECAP-01")
-        client = st.text_input("Nama Klien", value="Client")
-        project = st.text_input("Nama Proyek", value="Project")
-        project_number = st.text_input("Nomor Proyek", value="0001")
-        job = st.text_input("Nomor Pekerjaan", value="001")
-        version = st.text_input("Versi Dokumen", value="V1")
-        engineer = st.text_input("Engineer", value="KFT")
-        checked_by = st.text_input("Checked By", value="AD")
-        reviewer = st.text_input("Reviewer", value="AD")
+        element_id = st.text_input("ID Elemen", value="PILECAP-01",
+                                   help=HELP["element_id"])
+        client = st.text_input("Nama Klien", value="Client", help=HELP["client"])
+        project = st.text_input("Nama Proyek", value="Project", help=HELP["project"])
+        project_number = st.text_input("Nomor Proyek", value="0001",
+                                       help=HELP["project_number"])
+        job = st.text_input("Nomor Pekerjaan", value="001", help=HELP["job"])
+        version = st.text_input("Versi Dokumen", value="V1", help=HELP["version"])
+        engineer = st.text_input("Engineer", value="KFT", help=HELP["engineer"])
+        checked_by = st.text_input("Checked By", value="AD", help=HELP["checked_by"])
+        reviewer = st.text_input("Reviewer", value="AD", help=HELP["reviewer"])
 
         st.divider()
         st.header("📄 Format Output")
@@ -153,7 +167,16 @@ def main() -> None:
                 "📑 PDF (default)" if x == OutputFormat.PDF else "📝 Typst (.typ)"
             ),
             index=0,
+            help=HELP["output_format"],
         )
+
+    with st.expander("Ilustrasi notasi (denah tiang dan potongan pilecap)",
+                     expanded=True):
+        try:
+            st.image(fig_input_punching(D, t, cover, a_1, a_2, position),
+                     use_container_width=True)
+        except Exception as e:  # noqa: BLE001 - input sementara bisa belum valid
+            st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
     if st.button("🔢 Hitung", type="primary", use_container_width=True):
         try:

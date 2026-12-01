@@ -14,6 +14,8 @@ from kft_calc.modules.confinement.core import (
     ConfinementOutput,
     calculate_metrics,
 )
+from kft_calc.modules.confinement.figures import fig_input_confinement
+from kft_calc.modules.confinement.ui_help import HELP
 from kft_calc.shared.renderer import render_report
 
 # Path ke report template
@@ -59,6 +61,7 @@ def main() -> None:
             max_value=100.0,
             value=30.0,
             step=5.0,
+            help=HELP["fc"],
         )
         fyh = st.number_input(
             "fyh — Tegangan leleh tulangan transversal (MPa)",
@@ -66,6 +69,7 @@ def main() -> None:
             max_value=1000.0,
             value=420.0,
             step=10.0,
+            help=HELP["fyh"],
         )
 
         st.subheader("Geometri")
@@ -75,6 +79,7 @@ def main() -> None:
             max_value=10000.0,
             value=1500.0,
             step=100.0,
+            help=HELP["D"],
         )
         cover = st.number_input(
             "Cover — Selimut beton (mm)",
@@ -82,6 +87,7 @@ def main() -> None:
             max_value=199.0,
             value=50.0,
             step=5.0,
+            help=HELP["cover"],
         )
         d_sp = st.number_input(
             "d_sp — Diameter tulangan spiral (mm)",
@@ -89,20 +95,23 @@ def main() -> None:
             max_value=50.0,
             value=22.0,
             step=1.0,
+            help=HELP["d_sp"],
         )
 
         st.divider()
         st.header("📋 Informasi Laporan")
 
-        element_id = st.text_input("ID Elemen", value="PIER-01")
-        client = st.text_input("Nama Klien", value="Client")
-        project = st.text_input("Nama Proyek", value="Project")
-        project_number = st.text_input("Nomor Proyek", value="0001")
-        job = st.text_input("Nomor Pekerjaan", value="001")
-        version = st.text_input("Versi Dokumen", value="V1")
-        engineer = st.text_input("Engineer", value="KFT")
-        checked_by = st.text_input("Checked By", value="AD")
-        reviewer = st.text_input("Reviewer", value="AD")
+        element_id = st.text_input("ID Elemen", value="PIER-01",
+                                   help=HELP["element_id"])
+        client = st.text_input("Nama Klien", value="Client", help=HELP["client"])
+        project = st.text_input("Nama Proyek", value="Project", help=HELP["project"])
+        project_number = st.text_input("Nomor Proyek", value="0001",
+                                       help=HELP["project_number"])
+        job = st.text_input("Nomor Pekerjaan", value="001", help=HELP["job"])
+        version = st.text_input("Versi Dokumen", value="V1", help=HELP["version"])
+        engineer = st.text_input("Engineer", value="KFT", help=HELP["engineer"])
+        checked_by = st.text_input("Checked By", value="AD", help=HELP["checked_by"])
+        reviewer = st.text_input("Reviewer", value="AD", help=HELP["reviewer"])
 
         st.divider()
         st.header("📄 Format Output")
@@ -113,9 +122,17 @@ def main() -> None:
                 "📑 PDF (default)" if x == OutputFormat.PDF else "📝 Typst (.typ)"
             ),
             index=0,
+            help=HELP["output_format"],
         )
 
     # ─── MAIN AREA: Kalkulasi & Hasil ─────────────────────────────────────
+
+    with st.expander("Ilustrasi notasi (penampang dan spiral)", expanded=True):
+        try:
+            st.image(fig_input_confinement(D, cover, d_sp),
+                     use_container_width=True)
+        except Exception as e:  # noqa: BLE001 - input sementara bisa belum valid
+            st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
     if st.button("🔢 Hitung", type="primary", use_container_width=True):
         # Validasi input

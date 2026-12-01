@@ -91,7 +91,7 @@ uv run kft-calc ui box-girder
 ```
 kft_calc/
 ├── __init__.py          PACKAGE_ROOT, ASSETS_DIR, OutputFormat, build_output_filename
-├── shared/renderer.py   render_report(): Jinja2 -> Typst -> PDF, dipakai semua modul
+├── shared/              renderer.py (Jinja2 -> Typst -> PDF), svg.py (gambar), ui_help.py
 ├── cli.py, launcher.py  perintah `kft-calc` dan peluncur UI Streamlit
 ├── assets/              template.typ (kop, custom-eq), logo opsional
 └── modules/
@@ -102,6 +102,10 @@ tests/                   pytest per modul
 docs/                    gambar contoh dokumentasi
 run_kft_calc.bat         wizard pemasangan dan peluncur untuk pengguna Windows
 ```
+
+Semua antarmuka menampilkan **gambar notasi** yang digambar dari nilai input saat ini (posisi
+tiang dan penampang kritis punching shear, penampang dan spiral confinement, dimensi dan tendon
+box girder), dan setiap input punya ikon **?** berisi arti, satuan, dan asal ukurnya.
 
 Setiap modul memisahkan:
 
