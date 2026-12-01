@@ -33,7 +33,12 @@ from kft_calc.modules.box_girder.defaults import (
     SECTION_DEFAULTS,
     SECTION_INFO,
 )
-from kft_calc.modules.box_girder.figures import build_figures
+from kft_calc.modules.box_girder.figures import (
+    build_figures,
+    fig_input_geometry,
+    fig_input_tendon,
+)
+from kft_calc.modules.box_girder.ui_help import HELP
 from kft_calc.shared.renderer import render_report
 
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
@@ -41,10 +46,31 @@ MODULE_NAME = "box_girder"
 
 
 def _num(st, label: str, value: float, step: float, min_value: float = 0.0,
-         fmt: str | None = None) -> float:
+         fmt: str | None = None, help: str | None = None) -> float:
     return st.number_input(
-        label, min_value=min_value, value=value, step=step, format=fmt
+        label, min_value=min_value, value=value, step=step, format=fmt, help=help
     )
+
+
+def _y_t_from_overrides(ov: dict, h: float) -> float | None:
+    """y_t untuk gambar notasi dari input manual (aturan sama dengan core)."""
+    if ov.get("y_t_override"):
+        return ov["y_t_override"]
+    st_, sb, ig = (ov.get(k) for k in ("S_top_override", "S_bot_override",
+                                       "I_g_override"))
+    if st_ and ig:
+        return ig / st_
+    if st_ and sb:
+        return h * sb / (st_ + sb)
+    return None
+
+
+def _show_notation(st, build) -> None:
+    """Tampilkan gambar notasi; geometri tidak valid -> peringatan."""
+    try:
+        st.image(build(), use_container_width=True)
+    except Exception as e:  # noqa: BLE001 - input sementara bisa belum konsisten
+        st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
 
 def _tendon_frame(tendons: list[TendonLayer], pd):
@@ -225,7 +251,8 @@ def main() -> None:
     D = SECTION_DEFAULTS
 
     page = st.radio("Halaman", ["Satu penampang", "Batch semua section"],
-                    horizontal=True, label_visibility="collapsed", key="page")
+                    horizontal=True, label_visibility="collapsed", key="page",
+                    help=HELP["page"])
     if page == "Batch semua section":
         from kft_calc.modules.box_girder import batch_ui
 
@@ -251,6 +278,7 @@ def main() -> None:
                     if x == MomentSign.NEGATIVE
                     else "Positif (flens atas tertekan)"
                 ),
+                help=HELP["moment_sign"],
             )
             segment_type = st.selectbox(
                 "Jenis konstruksi",
@@ -260,6 +288,7 @@ def main() -> None:
                     SegmentType.SEGMENTAL_CIP: "Segmental cor di tempat",
                     SegmentType.SEGMENTAL_PRECAST: "Segmental pracetak",
                 }[x],
+                help=HELP["segment_type"],
             )
             proc_options = [ShearProcedure.GENERAL]
             if segment_type != SegmentType.NON_SEGMENTAL:
@@ -272,69 +301,77 @@ def main() -> None:
                     if x == ShearProcedure.GENERAL
                     else "Pasal 5.12.5.3.8 (segmental)"
                 ),
+                help=HELP["shear_procedure"],
             )
         with c2:
             st.markdown("**Faktor tahanan (5.5.4.2)**")
             phi_flexure_max = st.number_input(
                 "phi lentur maksimum (batas atas Pers. 5.5.4.2-1)",
                 min_value=0.75, max_value=1.0, value=1.0, step=0.05, format="%.2f",
-                help="phi lentur dihitung dari regangan tarik eps_t, "
-                     "0.75 <= phi <= nilai ini.",
+                help=HELP["phi_flexure_max"],
             )
             phi_v = st.number_input(
                 "phi_v geser dan torsi", min_value=0.01, max_value=1.0,
-                value=0.90, step=0.05, format="%.2f",
+                value=0.90, step=0.05, format="%.2f", help=HELP["phi_v"],
             )
             phi_c = st.number_input(
                 "phi_c aksial (suku N_u pada 5.7.3.5-1)", min_value=0.01,
                 max_value=1.0, value=0.75, step=0.05, format="%.2f",
+                help=HELP["phi_c"],
             )
 
     # ── Material ──
     with tab_mat:
         c1, c2, c3 = st.columns(3)
         with c1:
-            fc = _num(st, "f'c (MPa)", 50.0, 5.0, 1.0)
+            fc = _num(st, "f'c (MPa)", 50.0, 5.0, 1.0, help=HELP["fc"])
             fpe = _num(st, "f_pe global - untuk tendon tanpa f_pe (MPa)", 1100.0,
-                       10.0, 1.0)
-            fy = _num(st, "f_y tulangan & sengkang (MPa)", 420.0, 10.0, 1.0)
+                       10.0, 1.0, help=HELP["fpe"])
+            fy = _num(st, "f_y tulangan & sengkang (MPa)", 420.0, 10.0, 1.0,
+                      help=HELP["fy"])
         with c2:
-            fpu = _num(st, "f_pu (MPa)", 1860.0, 10.0, 1.0)
-            fpy_ratio = _num(st, "f_py / f_pu", 0.90, 0.01, 0.5, "%.2f")
-            lam = _num(st, "lambda (beton ringan)", 1.0, 0.05, 0.5, "%.2f")
+            fpu = _num(st, "f_pu (MPa)", 1860.0, 10.0, 1.0, help=HELP["fpu"])
+            fpy_ratio = _num(st, "f_py / f_pu", 0.90, 0.01, 0.5, "%.2f",
+                             help=HELP["fpy_ratio"])
+            lam = _num(st, "lambda (beton ringan)", 1.0, 0.05, 0.5, "%.2f",
+                       help=HELP["lam"])
         with c3:
-            wc = _num(st, "w_c (kg/m3)", 2400.0, 50.0, 1000.0)
-            Ep = _num(st, "E_p (MPa)", 197000.0, 1000.0, 1.0)
-            Es = _num(st, "E_s (MPa)", 200000.0, 1000.0, 1.0)
+            wc = _num(st, "w_c (kg/m3)", 2400.0, 50.0, 1000.0, help=HELP["wc"])
+            Ep = _num(st, "E_p (MPa)", 197000.0, 1000.0, 1.0, help=HELP["Ep"])
+            Es = _num(st, "E_s (MPa)", 200000.0, 1000.0, 1.0, help=HELP["Es"])
 
     # ── Geometri & properti ──
     overrides = {}
     with tab_geo:
+        fig_slot = st.expander("Ilustrasi notasi dimensi", expanded=True)
         c1, c2, c3 = st.columns(3)
         with c1:
-            h = _num(st, "h - tinggi box (mm)", D["h"], 50.0, 1.0, "%.3f")
+            h = _num(st, "h - tinggi box (mm)", D["h"], 50.0, 1.0, "%.3f",
+                     help=HELP["h"])
             b_top = _num(st, "b_atas - lebar efektif pelat atas (mm)", D["b_top"],
-                         100.0, 1.0)
+                         100.0, 1.0, help=HELP["b_top"])
             t_top = _num(st, "t_atas - tebal pelat atas (mm)", D["t_top"], 10.0,
-                         1.0, "%.3f")
+                         1.0, "%.3f", help=HELP["t_top"])
         with c2:
-            t_web = _num(st, "t_web - tebal 1 web (mm)", D["t_web"], 10.0, 1.0)
+            t_web = _num(st, "t_web - tebal 1 web (mm)", D["t_web"], 10.0, 1.0,
+                         help=HELP["t_web"])
             b_bot = _num(st, "b_bawah - lebar pelat bawah (mm)", D["b_bot"], 100.0,
-                         1.0)
+                         1.0, help=HELP["b_bot"])
             t_bot = _num(st, "t_bawah - tebal pelat bawah (mm)", D["t_bot"], 10.0,
-                         1.0, "%.3f")
+                         1.0, "%.3f", help=HELP["t_bot"])
         with c3:
-            d_duct = _num(st, "Diameter duct web (mm)", 100.0, 5.0, 0.0)
-            duct_grouted = st.checkbox("Duct grouted", value=True)
+            d_duct = _num(st, "Diameter duct web (mm)", 100.0, 5.0, 0.0,
+                          help=HELP["d_duct"])
+            duct_grouted = st.checkbox("Duct grouted", value=True,
+                                       help=HELP["duct_grouted"])
             b_cant = None
             if st.checkbox("Web miring - input panjang kantilever b_kant",
                            key="use_b_cant",
-                           help="Tidak dicentang: web vertikal, "
-                                "b_kant = (b_atas - b_bawah)/2."):
+                           help=HELP["use_b_cant"]):
                 b_cant = st.number_input(
                     "b_kant - panjang kantilever tiap sisi (mm)", min_value=0.0,
                     value=max((b_top - b_bot) / 2 - 500.0, 0.0), step=50.0,
-                    key="b_cant",
+                    key="b_cant", help=HELP["b_cant"],
                 )
                 st.caption(f"Lebar luar sel atas = {b_top - 2 * b_cant:.0f} mm; "
                            f"bawah = {b_bot:.0f} mm.")
@@ -342,42 +379,47 @@ def main() -> None:
         c1, c2 = st.columns(2)
         with c1:
             st.markdown("**Properti penampang (opsional, dari model)**")
-            if st.checkbox("Input manual A_g", value=True, key="ovr_A_g"):
+            if st.checkbox("Input manual A_g", value=True, key="ovr_A_g",
+                           help=HELP["ovr_A_g"]):
                 overrides["A_g_override"] = st.number_input(
                     "A_g - luas penampang bruto (mm2)", min_value=0.0,
                     value=D["A_g_override"], step=10000.0, format="%.2f",
-                    key="val_A_g")
-            if st.checkbox("Input manual I_g (Ix model)", value=True, key="ovr_I_g"):
+                    key="val_A_g", help=HELP["A_g"])
+            if st.checkbox("Input manual I_g (Ix model)", value=True, key="ovr_I_g",
+                           help=HELP["ovr_I_g"]):
                 overrides["I_g_override"] = st.number_input(
                     "I_g - momen inersia bruto (mm4)", min_value=1.0,
-                    value=D["I_g_override"], step=1e10, format="%.6e", key="val_I_g")
+                    value=D["I_g_override"], step=1e10, format="%.6e", key="val_I_g",
+                    help=HELP["I_g"])
             use_sc = st.checkbox(
                 "Input manual Sc dari model (menentukan y_t)", value=True,
                 key="ovr_Sc",
-                help="Dengan I_g manual: y_t = I_g / Sc_top (Sc_bottom tidak "
-                     "dipakai). Tanpa I_g: y_t = h Sc_bottom/(Sc_top + Sc_bottom), "
-                     "I_g = Sc_top y_t.")
+                help=HELP["ovr_Sc"])
             if use_sc:
                 overrides["S_top_override"] = st.number_input(
                     "Sc_top - modulus penampang serat atas (mm3)", min_value=1.0,
                     value=D["S_top_override"], step=1e8, format="%.6e",
-                    key="val_Stop")
+                    key="val_Stop", help=HELP["S_top"])
                 if "I_g_override" not in overrides:
                     overrides["S_bot_override"] = st.number_input(
                         "Sc_bottom - modulus penampang serat bawah (mm3)",
                         min_value=1.0, value=D["S_bot_override"], step=1e8,
-                        format="%.6e", key="val_Sbot")
+                        format="%.6e", key="val_Sbot", help=HELP["S_bot"])
                 else:
                     st.caption("y_t = I_g / Sc_top; Sc_bottom tidak dipakai.")
-            elif st.checkbox("Input manual y_t", key="ovr_y_t"):
+            elif st.checkbox("Input manual y_t", key="ovr_y_t",
+                             help=HELP["ovr_y_t"]):
                 overrides["y_t_override"] = st.number_input(
                     "y_t - sumbu berat ke serat atas (mm)", min_value=0.0,
-                    value=3071.3, step=10.0, key="val_y_t", format="%.6g")
-            if st.checkbox("Input manual f_cpe", key="ovr_f_cpe"):
+                    value=3071.3, step=10.0, key="val_y_t", format="%.6g",
+                    help=HELP["y_t"])
+            if st.checkbox("Input manual f_cpe", key="ovr_f_cpe",
+                           help=HELP["ovr_f_cpe"]):
                 overrides["f_cpe_override"] = st.number_input(
                     "f_cpe - tegangan tekan prategang efektif di serat tarik, "
                     "dari model (MPa)", min_value=0.0, value=9.815, step=0.1,
-                    key="val_f_cpe", format="%.4f")
+                    key="val_f_cpe", format="%.4f",
+                    help=HELP["f_cpe"])
         with c2:
             st.markdown("**Geometri torsi (opsional, dari model)**")
             for key, label, default, step, on in (
@@ -391,13 +433,22 @@ def main() -> None:
                 ("b_e", "b_e - tebal dinding efektif (mm)", D["b_e_override"], 10.0,
                  True),
             ):
-                if st.checkbox(f"Input manual {key}", value=on, key=f"ovr_{key}"):
+                if st.checkbox(f"Input manual {key}", value=on, key=f"ovr_{key}",
+                               help=HELP[f"ovr_{key}"]):
                     overrides[f"{key}_override"] = st.number_input(
                         label, min_value=1.0, value=default, step=step,
-                        key=f"val_{key}", format="%.4f")
+                        key=f"val_{key}", format="%.4f", help=HELP[key])
+
+    geo_now = {"h": h, "b_top": b_top, "t_top": t_top, "b_bot": b_bot,
+               "t_bot": t_bot, "t_web": t_web, "b_cant": b_cant, "d_duct": d_duct,
+               "y_t": _y_t_from_overrides(overrides, h)}
+    with fig_slot:
+        _show_notation(st, lambda: fig_input_geometry(geo_now))
 
     # ── Tendon multi-layer ──
     with tab_tdn:
+        tdn_slot = st.expander("Ilustrasi asal pengukuran y_p dan x_p",
+                               expanded=True)
         if "tendon_df" not in st.session_state:
             st.session_state["tendon_df"] = _tendon_frame(
                 parse_tendon_text(DEFAULT_TENDON_TEXT), pd)
@@ -410,7 +461,8 @@ def main() -> None:
                        "serat atas, x_p dari centerline, kiri negatif), atau "
                        "`<ID> <A_ps> <y_p> [<x_p> [<f_pe>]]`.")
             pasted = st.text_area("Data tendon", height=200, key="tendon_text",
-                                  label_visibility="collapsed")
+                                  label_visibility="collapsed",
+                                  help=HELP["tendon_text"])
             if st.button("Terapkan ke tabel", use_container_width=True):
                 try:
                     st.session_state["tendon_df"] = _tendon_frame(
@@ -427,15 +479,16 @@ def main() -> None:
                 use_container_width=True, height=320,
                 key=f"tendon_editor_{st.session_state['tendon_ver']}",
                 column_config={
-                    "ID": st.column_config.TextColumn("ID tendon"),
-                    "A_ps": st.column_config.NumberColumn("A_ps (mm2)", min_value=0.0),
-                    "y_p": st.column_config.NumberColumn("y_p (mm)", min_value=0.0),
+                    "ID": st.column_config.TextColumn(
+                        "ID tendon", help=HELP["tendon_id"]),
+                    "A_ps": st.column_config.NumberColumn(
+                        "A_ps (mm2)", min_value=0.0, help=HELP["tendon_A_ps"]),
+                    "y_p": st.column_config.NumberColumn(
+                        "y_p (mm)", min_value=0.0, help=HELP["tendon_y_p"]),
                     "x_p": st.column_config.NumberColumn(
-                        "x_p (mm)", help="Dari centerline box, kiri negatif "
-                                         "(opsional, untuk gambar)"),
+                        "x_p (mm)", help=HELP["tendon_x_p"]),
                     "f_pe": st.column_config.NumberColumn(
-                        "f_pe (MPa)", min_value=0.0,
-                        help="Tegangan efektif tendon; kosong = f_pe global"),
+                        "f_pe (MPa)", min_value=0.0, help=HELP["tendon_f_pe"]),
                 },
             )
         tendons = [
@@ -457,6 +510,8 @@ def main() -> None:
             m3, m4 = c2.columns(2)
             m3.metric("y_p,c (mm)", f"{y_c:.1f}")
             m4.metric("f_pe rata-rata (MPa)", f"{f_avg:.1f}")
+        with tdn_slot:
+            _show_notation(st, lambda: fig_input_tendon(geo_now, tendons))
 
     # ── Tulangan ──
     with tab_reb:
@@ -470,13 +525,14 @@ def main() -> None:
                     "Input A_s" if x == AsMode.GIVEN
                     else "Desain (iterasi: lentur, tulangan minimum, 5.7.3.5)"
                 ),
+                help=HELP["As_mode"],
             )
             A_s = 20000.0
             if As_mode == AsMode.GIVEN:
                 A_s = _num(st, "A_s - tulangan non-prategang sisi tarik (mm2)",
-                           20000.0, 500.0, 0.0)
+                           20000.0, 500.0, 0.0, help=HELP["A_s"])
             d_s = _num(st, "d_s - A_s dari serat tekan (mm)",
-                       round(D["h"] - 100.0, 1), 5.0, 1.0)
+                       round(D["h"] - 100.0, 1), 5.0, 1.0, help=HELP["d_s"])
         with c2:
             st.markdown("**Mode penulangan (semua tulangan)**")
             bar_mode = st.radio(
@@ -486,19 +542,18 @@ def main() -> None:
                     BarMode.DIAMETER: "Input diameter → output spasi (bulat 50 mm)",
                     BarMode.CHECK: "Cek (input diameter dan spasi)",
                 }[x],
-                label_visibility="collapsed",
+                label_visibility="collapsed", help=HELP["bar_mode"],
             )
             use_s = bar_mode in (BarMode.SPACING, BarMode.CHECK)
             use_d = bar_mode in (BarMode.DIAMETER, BarMode.CHECK)
             cover = _num(st, "Selimut beton ke sengkang (mm, untuk sketsa)", 50.0,
-                         5.0, 10.0)
+                         5.0, 10.0, help=HELP["cover"])
             k1, k2 = st.columns(2)
             n_legs = int(k1.number_input("Kaki sengkang per web (min)", 2, 12, 2, 1,
-                                         key="in_n_legs"))
+                                         key="in_n_legs", help=HELP["n_legs"]))
             n_legs_max = int(k2.number_input(
                 "Maks kaki (desain otomatis)", 2, 12, 6, 1, key="in_n_legs_max",
-                help="Mode spasi/diameter: kaki ditambah bila D32 / spasi minimum "
-                     "tidak cukup. Kaki dalam hanya menahan geser."))
+                help=HELP["n_legs_max"]))
         with c3:
             st.markdown("**Tulangan per kelompok**")
             st.caption("A_l pelat mengikuti tulangan utama lentur pelat; A_t pelat "
@@ -515,16 +570,19 @@ def main() -> None:
                     bars[key_s] = cs.number_input(
                         f"s - {label} (mm)", min_value=50.0,
                         max_value=450.0 if key_s == "s_web_bar" else 1000.0,
-                        value=s0, step=25.0, key=f"in_{key_s}")
+                        value=s0, step=25.0, key=f"in_{key_s}",
+                        help=HELP["bar_s"])
                 if use_d:
                     bars[key_d] = cd.selectbox(
                         f"D - {label}", options=list(BAR_DIAMETERS),
                         index=list(BAR_DIAMETERS).index(d0),
-                        format_func=lambda d: f"D{d:.0f}", key=f"in_{key_d}")
+                        format_func=lambda d: f"D{d:.0f}", key=f"in_{key_d}",
+                        help=HELP["bar_D"])
 
         ratios = {}
         with st.expander("Proporsi tulangan (opsional)"):
-            if st.checkbox("Proporsi A_l torsi manual", key="ovr_al"):
+            if st.checkbox("Proporsi A_l torsi manual", key="ovr_al",
+                           help=HELP["ovr_al"]):
                 st.caption("Jumlah keempat porsi harus 1.0.")
                 cols = st.columns(4)
                 for col, (key, label, default) in zip(cols, (
@@ -535,15 +593,15 @@ def main() -> None:
                 )):
                     ratios[key] = col.number_input(
                         label, min_value=0.0, max_value=1.0, value=default,
-                        step=0.01, format="%.3f", key=key,
+                        step=0.01, format="%.3f", key=key, help=HELP["al_ratio"],
                     )
                 st.caption(f"Jumlah = {sum(ratios.values()):.3f}")
             if st.checkbox("Porsi A_s pelat atas di kantilever manual",
-                           key="ovr_as"):
+                           key="ovr_as", help=HELP["ovr_as"]):
                 ratios["As_ratio_cantilever"] = st.number_input(
                     "Porsi A_s di kantilever (momen negatif)", min_value=0.0,
                     max_value=1.0, value=0.45, step=0.05, format="%.3f",
-                    key="As_ratio_cantilever",
+                    key="As_ratio_cantilever", help=HELP["As_ratio_cantilever"],
                 )
 
     # ── Gaya terfaktor ──
@@ -551,40 +609,49 @@ def main() -> None:
         st.caption("Gaya terfaktor bersamaan untuk seluruh box.")
         c1, c2, c3 = st.columns(3)
         with c1:
-            M_u = _num(st, "|M_u| (kN.m)", FORCE_DEFAULTS["M_u"], 1000.0, 0.0)
-            V_u = _num(st, "V_u (kN)", FORCE_DEFAULTS["V_u"], 100.0, 0.0)
+            M_u = _num(st, "|M_u| (kN.m)", FORCE_DEFAULTS["M_u"], 1000.0, 0.0,
+                       help=HELP["M_u"])
+            V_u = _num(st, "V_u (kN)", FORCE_DEFAULTS["V_u"], 100.0, 0.0,
+                       help=HELP["V_u"])
         with c2:
-            V_p = _num(st, "V_p (kN)", FORCE_DEFAULTS["V_p"], 100.0, 0.0)
-            T_u = _num(st, "T_u (kN.m)", FORCE_DEFAULTS["T_u"], 100.0, 0.0)
+            V_p = _num(st, "V_p (kN)", FORCE_DEFAULTS["V_p"], 100.0, 0.0,
+                       help=HELP["V_p"])
+            T_u = _num(st, "T_u (kN.m)", FORCE_DEFAULTS["T_u"], 100.0, 0.0,
+                       help=HELP["T_u"])
         with c3:
-            N_u = st.number_input("N_u, tarik positif (kN)", value=0.0, step=100.0)
+            N_u = st.number_input("N_u, tarik positif (kN)", value=0.0, step=100.0,
+                                  help=HELP["N_u"])
 
     # ── Informasi laporan ──
     with tab_rep:
         c1, c2, c3 = st.columns(3)
         with c1:
-            station = st.text_input("Station", value=SECTION_INFO["station"])
-            elem = st.text_input("Elem", value=SECTION_INFO["elem"])
-            part = st.text_input("Part", value=SECTION_INFO["part"])
+            station = st.text_input("Station", value=SECTION_INFO["station"],
+                                    help=HELP["station"])
+            elem = st.text_input("Elem", value=SECTION_INFO["elem"], help=HELP["elem"])
+            part = st.text_input("Part", value=SECTION_INFO["part"], help=HELP["part"])
             element_id = st.text_input("ID Elemen (nama file)",
-                                       value=ELEMENT_ID)
+                                       value=ELEMENT_ID, help=HELP["element_id"])
         with c2:
-            client = st.text_input("Nama Klien", value="Client")
-            project = st.text_input("Nama Proyek", value="Project")
-            project_number = st.text_input("Nomor Proyek", value="0001")
-            job = st.text_input("Nomor Pekerjaan", value="001")
+            client = st.text_input("Nama Klien", value="Client", help=HELP["client"])
+            project = st.text_input("Nama Proyek", value="Project",
+                                    help=HELP["project"])
+            project_number = st.text_input("Nomor Proyek", value="0001",
+                                           help=HELP["project_number"])
+            job = st.text_input("Nomor Pekerjaan", value="001", help=HELP["job"])
         with c3:
-            version = st.text_input("Versi Dokumen", value="V1")
-            engineer = st.text_input("Engineer", value="KFT")
-            checked_by = st.text_input("Checked By", value="AD")
-            reviewer = st.text_input("Reviewer", value="AD")
+            version = st.text_input("Versi Dokumen", value="V1", help=HELP["version"])
+            engineer = st.text_input("Engineer", value="KFT", help=HELP["engineer"])
+            checked_by = st.text_input("Checked By", value="AD",
+                                       help=HELP["checked_by"])
+            reviewer = st.text_input("Reviewer", value="AD", help=HELP["reviewer"])
             output_format = st.radio(
                 "Format output",
                 options=[OutputFormat.PDF, OutputFormat.TYP],
                 format_func=lambda x: (
                     "📑 PDF (default)" if x == OutputFormat.PDF else "📝 Typst (.typ)"
                 ),
-                horizontal=True,
+                horizontal=True, help=HELP["output_format"],
             )
 
     # Nilai awal sengkang bila tidak diinput (mode spasi/diameter mendesainnya)

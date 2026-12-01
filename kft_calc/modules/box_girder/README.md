@@ -57,7 +57,11 @@ Nilai bawaan UI adalah penampang contoh di dekat pilar (Station 71, 34 tendon).
 
 ## Satu penampang
 
-Input ada di tab halaman utama:
+Input ada di tab halaman utama. Setiap input punya ikon **?** berisi arti simbol, satuan, asal ukur,
+dan pasal terkait. Tab **Geometri & properti** menampilkan gambar notasi dimensi dan tab **Tendon**
+menampilkan asal pengukuran y_p (dari serat atas) dan x_p (dari centerline box); keduanya digambar
+berskala dari nilai input saat ini.
+
 
 - **Material**: f'c, f_y (≤ 420 MPa), f_pu, f_py/f_pu, f_pe, E_p, E_s, λ, w_c.
 - **Geometri**: tinggi, lebar dan tebal pelat atas/bawah, tebal web, kantilever. Web boleh miring
@@ -81,7 +85,8 @@ regangan, sketsa penulangan, dan rekapitulasi status.
 
 ## Batch
 
-Upload tiga CSV dari model analisis struktur.
+Upload tiga CSV dari model analisis struktur. Di halaman batch, expander *Notasi kolom CSV design
+properties* menunjukkan arti tiap kolom geometri pada gambar penampang.
 
 ### 1. Design properties (satu baris per section)
 

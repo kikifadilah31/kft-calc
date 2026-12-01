@@ -1318,3 +1318,69 @@ class TestBundleAndLegs:
         assert sc.vn_exceeded and "V_n,maks" in sc.status and sc.n_legs == 2
         names = {c.name: c for c in crush.checks}
         assert names["Batas atas geser, V_u/phi <= V_n,maks"].status == "NOT OK"
+
+
+# ─── GAMBAR NOTASI INPUT DAN HELP UI ────────────────────────────────────────
+
+
+class TestInputNotation:
+    GEO = {"h": 3000.0, "b_top": 11200.0, "t_top": 400.0, "b_bot": 6300.0,
+           "t_bot": 400.0, "t_web": 600.0, "d_duct": 100.0}
+
+    @staticmethod
+    def _text(svg: str) -> str:
+        import re
+        import xml.etree.ElementTree as ET
+
+        ET.fromstring(svg)  # SVG valid
+        assert '"' not in svg  # aman untuk Typst/streamlit
+        return re.sub(r"<[^>]+>", "", svg)
+
+    def test_geometry_labels_and_values(self):
+        from kft_calc.modules.box_girder.figures import fig_input_geometry
+
+        txt = self._text(fig_input_geometry(self.GEO))
+        for word in ("batas = 11200", "tatas = 400", "bbawah = 6300", "h = 3000",
+                     "tweb = 600", "Ao", "ph", "Sctop"):
+            assert word in txt
+        assert "bkant" not in txt  # web vertikal tanpa input b_kant
+
+    def test_sloped_web_and_csv_names(self):
+        from kft_calc.modules.box_girder.figures import fig_input_geometry
+
+        assert "bkant = 2000" in self._text(
+            fig_input_geometry({**self.GEO, "b_cant": 2000.0}))
+        txt = self._text(fig_input_geometry(self.GEO, csv_names=True))
+        for word in ("hf_top", "hf_bottom", "b_bottom", "bw/2", "Ix/Sc_top", "Ph"):
+            assert word in txt
+
+    def test_tendon_origin(self):
+        from kft_calc.modules.box_girder.core import TendonLayer
+        from kft_calc.modules.box_girder.figures import fig_input_tendon
+
+        tds = [TendonLayer(id="T_1", A_ps=3080.0, y_p=250.0, x_p=-2750.0),
+               TendonLayer(id="T2", A_ps=3080.0, y_p=250.0)]
+        txt = self._text(fig_input_tendon(self.GEO, tds))
+        for word in ("(0, 0)", "serat atas", "centerline box", "yp = 250",
+                     "xp = -2750", "T_1"):
+            assert word in txt
+        assert "beton bertulang" in self._text(fig_input_tendon(self.GEO, []))
+
+
+@pytest.mark.parametrize("page", ["Satu penampang", "Batch semua section"])
+def test_every_ui_input_has_help(page):
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    import kft_calc.modules.box_girder.ui as ui_mod
+
+    at = AppTest.from_file(str(Path(ui_mod.__file__)), default_timeout=60)
+    at.session_state["page"] = page
+    at.run()
+    assert not at.exception
+    widgets = [*at.number_input, *at.selectbox, *at.radio, *at.checkbox,
+               *at.text_input, *at.text_area]
+    assert widgets
+    missing = [w.label for w in widgets if not (w.help or "").strip()]
+    assert not missing, f"Input tanpa help: {missing}"

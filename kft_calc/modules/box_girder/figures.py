@@ -104,29 +104,33 @@ class _Svg:
         )
 
     def text(self, x, y, t, anchor="middle", size=12, color=INK,
-             italic=False, rotate=None) -> None:
+             italic=False, rotate=None, raw=False) -> None:
+        """Teks; `_x` menjadi subscript kecuali raw=True (nama kolom apa adanya)."""
         extra = " font-style='italic'" if italic else ""
         if rotate is not None:
             extra += f" transform='rotate({rotate} {x:.1f} {y:.1f})'"
         self.add(
             f"<text x='{x:.1f}' y='{y:.1f}' font-family='{FONT}' "
             f"font-size='{size * FS:.1f}' text-anchor='{anchor}' fill='{color}'{extra}>"
-            f"{_sub(t)}</text>"
+            f"{escape(t) if raw else _sub(t)}</text>"
         )
 
-    def dim_h(self, x1, x2, y, label, above=True, size=11, color=INK) -> None:
+    def dim_h(self, x1, x2, y, label, above=True, size=11, color=INK,
+              raw=False) -> None:
         """Garis ukur horizontal dengan label."""
         self.line(x1, y, x2, y, color, 0.9, arrow_start=True, arrow_end=True)
         self.text((x1 + x2) / 2, y - 5 if above else y + 14, label, size=size,
-                  color=color)
+                  color=color, raw=raw)
 
-    def dim_v(self, x, y1, y2, label, side="right", size=11, color=INK) -> None:
+    def dim_v(self, x, y1, y2, label, side="right", size=11, color=INK,
+              raw=False) -> None:
         """Garis ukur vertikal dengan label di samping."""
         self.line(x, y1, x, y2, color, 0.9, arrow_start=True, arrow_end=True)
         if side == "right":
-            self.text(x + 5, (y1 + y2) / 2 + 4, label, "start", size, color)
+            self.text(x + 5, (y1 + y2) / 2 + 4, label, "start", size, color,
+                      raw=raw)
         else:
-            self.text(x - 5, (y1 + y2) / 2 + 4, label, "end", size, color)
+            self.text(x - 5, (y1 + y2) / 2 + 4, label, "end", size, color, raw=raw)
 
     def render(self) -> str:
         defs = (
@@ -1022,3 +1026,189 @@ def build_figures(inp: BoxGirderInput, res: BoxGirderOutput) -> dict[str, str]:
         "torsion": fig_torsion(inp, res),
         "rebar": fig_rebar(inp, res),
     }
+
+
+# ─── GAMBAR NOTASI INPUT (UI, tanpa hasil hitungan) ─────────────────────────
+
+# Label notasi: simbol UI dan nama kolom CSV batch
+_NOTATION = {
+    "ui": {"b_top": "b_atas", "t_top": "t_atas", "b_bot": "b_bawah",
+           "t_bot": "t_bawah", "t_web": "t_web", "h": "h", "b_cant": "b_kant",
+           "y_t": "y_t", "S_top": "Sc_top", "S_bot": "Sc_bottom", "A_o": "A_o",
+           "p_h": "p_h", "b_e": "b_e", "A_g": "A_g", "I_g": "I_g"},
+    "csv": {"b_top": "b_top", "t_top": "hf_top", "b_bot": "b_bottom",
+            "t_bot": "hf_bottom", "t_web": "bw/2", "h": "H", "b_cant": "b_kant",
+            "y_t": "Ix/Sc_top", "S_top": "Sc_top", "S_bot": "Sc_bottom",
+            "A_o": "Ao", "p_h": "Ph", "b_e": "be", "A_g": "A", "I_g": "Ix"},
+}
+
+
+def _notation_shape(geo: dict):
+    """Objek ringan untuk box_geometry/_box_outline dari dict input UI."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        h=float(geo["h"]), b_top=float(geo["b_top"]), t_top=float(geo["t_top"]),
+        b_bot=float(geo["b_bot"]), t_bot=float(geo["t_bot"]),
+        t_web=float(geo["t_web"]), b_cant=geo.get("b_cant"),
+        tendons=list(geo.get("tendons") or []),
+    )
+
+
+def _notation_frame(geo: dict, width: float, top: float, extra_h: float):
+    shape = _notation_shape(geo)
+    k = min(480.0 / shape.b_top, 250.0 / shape.h)
+    x0 = 150 + (480 - shape.b_top * k) / 2
+    s = _Svg(width, top + shape.h * k + extra_h)
+    g = _box_outline(s, shape, x0, top, k)
+    return s, g, shape, k
+
+
+def fig_input_geometry(geo: dict, csv_names: bool = False) -> str:
+    """Notasi dimensi penampang untuk tab Geometri (UI) atau kolom CSV batch.
+
+    geo: h, b_top, t_top, b_bot, t_bot, t_web, opsional b_cant, d_duct, y_t.
+    Nilai (mm) ditulis di samping simbol, kecuali mode CSV (nama kolom saja).
+    """
+    lab = _NOTATION["csv" if csv_names else "ui"]
+    raw = csv_names
+    width = 820.0
+    s, g, shape, k = _notation_frame(geo, width, 84.0, 110.0)
+    y0, H, W = g["y0"], g["H"], g["W"]
+    yb = y0 + H
+    gm = g["geo"]
+
+    def v(key: str, val: float) -> str:
+        return lab[key] if csv_names else f"{lab[key]} = {_n(val)}"
+
+    # Garis sumbu dinding sel (lintasan aliran geser torsi)
+    yc1, yc2 = shape.t_top / 2, shape.h - shape.t_bot / 2
+    th = gm["t_h"]
+    P = g["P"]
+    s.poly([P(gm["x_left"](yc1) + th / 2, yc1), P(gm["x_right"](yc1) - th / 2, yc1),
+            P(gm["x_right"](yc2) - th / 2, yc2), P(gm["x_left"](yc2) + th / 2, yc2)],
+           fill="none", stroke=C_BLUE, width=1.1, dash="6,4")
+    xc = g["x0"] + W / 2
+    y_lab = y0 + (shape.h - shape.t_bot) * k - 34
+    s.text(xc, y_lab, f"{lab['A_o']}: luas di dalam garis putus biru",
+           size=10, color=C_BLUE, raw=raw)
+    s.text(xc, y_lab + 15, f"{lab['p_h']}: keliling garis tersebut",
+           size=10, color=C_BLUE, raw=raw)
+
+    # Sumbu berat
+    if geo.get("y_t"):
+        yt_mm = float(geo["y_t"])
+    else:
+        from kft_calc.modules.box_girder.core import _section_props
+
+        yt_mm = _section_props(shape)["yt"]
+    ycg = y0 + yt_mm * k
+    s.line(g["x0"] - 10, ycg, g["x0"] + W + 10, ycg, C_GREY, 0.9, dash="8,3,2,3")
+    s.text(g["x0"] + W - 4, ycg - 5, "sumbu berat", "end", 9, C_GREY)
+    s.dim_v(g["x0"] - 26, y0, ycg, v("y_t", yt_mm), "left", 10, C_GREY, raw=raw)
+
+    # Duct di tengah tinggi web
+    d_duct = float(geo.get("d_duct") or 0.0)
+    y_mid = (shape.t_top + shape.h - shape.t_bot) / 2
+    ym = y0 + y_mid * k
+    if d_duct > 0:
+        r = max(d_duct * k / 2, 2.5)
+        for xw in (g["wl"](y_mid) + g["tw"] / 2, g["wr"](y_mid) - g["tw"] / 2):
+            s.circle(xw, ym, r, fill="white", stroke=INK)
+
+    # Dimensi utama
+    s.dim_h(g["x0"], g["x0"] + W, y0 - 30, v("b_top", shape.b_top), raw=raw)
+    s.dim_h(g["xl"], g["xr"], yb + 24, v("b_bot", shape.b_bot), above=False,
+            raw=raw)
+    s.dim_v(g["x0"] + W + 22, y0, yb, v("h", shape.h), raw=raw)
+    s.dim_v(g["x0"] + 12, y0, y0 + g["tt"], "")
+    s.text(g["x0"] + 18, y0 + g["tt"] + 14, v("t_top", shape.t_top), "start", 10,
+           raw=raw)
+    s.dim_v(g["xl"] - 12, yb - g["tb"], yb, v("t_bot", shape.t_bot), "left", 10,
+            raw=raw)
+    xlw = g["wl"](y_mid)
+    s.dim_h(xlw, xlw + g["tw"], ym - 22, "")
+    s.text(xlw + g["tw"] + 6, ym - 26, v("t_web", shape.t_web) + " (tebal 1 web)",
+           "start", 10, raw=raw)
+    s.text(xlw + g["tw"] + 6, ym - 10, f"{lab['b_e']}: tebal dinding efektif torsi",
+           "start", 9, C_GREY, raw=raw)
+    if shape.b_cant is not None or abs(gm["psi"]) > 1e-9:
+        s.dim_h(g["x0"], g["wl"](0.0), y0 - 8, v("b_cant", gm["b_cant"]), size=9,
+                raw=raw)
+
+    # Serat atas/bawah: modulus penampang dari model
+    s.text(g["x0"] + W, y0 - 6, f"serat atas: {lab['S_top']}", "end", 10, raw=raw)
+    s.text(g["xr"] + 6, yb + 4, f"serat bawah: {lab['S_bot']}", "start", 10,
+           raw=raw)
+
+    ly = yb + 62
+    props = ", ".join(lab[x] for x in ("A_g", "I_g", "S_top", "S_bot", "A_o", "p_h",
+                                       "b_e"))
+    s.text(40, ly, f"Satuan mm. {props}: properti penampang dari model, menimpa "
+           "hitungan geometri.", "start", 10, raw=raw)
+    if d_duct > 0:
+        s.circle(46, ly + 20, 4, "white", INK)
+        s.text(56, ly + 24, f"duct di web, diameter {_n(d_duct)} mm", "start", 10)
+    title = ("Nama kolom CSV design properties" if csv_names
+             else "Notasi dimensi penampang (nilai input saat ini, mm)")
+    s.text(width / 2, 18, title, size=12, color=C_BLUE)
+    return s.render()
+
+
+def fig_input_tendon(geo: dict, tendons: list) -> str:
+    """Asal ukur tendon: y_p dari serat atas, x_p dari centerline box (kiri negatif)."""
+    width = 820.0
+    s, g, shape, k = _notation_frame({**geo, "tendons": tendons}, width, 80.0, 130.0)
+    y0, H, W = g["y0"], g["H"], g["W"]
+    xc = g["x0"] + W / 2
+
+    if tendons:
+        _draw_tendons(s, shape, g, y0, k)
+
+    # Sumbu acuan: serat atas (x_p) dan centerline (y_p)
+    s.line(g["x0"] - 12, y0, g["x0"] + W + 12, y0, C_BLUE, 1.2, dash="6,3")
+    s.line(xc, y0 - 22, xc, y0 + H + 12, C_BLUE, 1.2, dash="6,3")
+    s.circle(xc, y0, 4.5, C_BLUE)
+    s.text(xc + 6, y0 - 8, "(0, 0)", "start", 10, C_BLUE)
+    s.text(g["x0"] + W + 16, y0 + 4, "serat atas", "start", 10, C_BLUE)
+    s.text(xc, y0 + H + 26, "centerline box", size=10, color=C_BLUE)
+    s.line(xc + 40, y0 - 34, xc + 90, y0 - 34, C_BLUE, 1.0, arrow_end=True)
+    s.text(xc + 94, y0 - 30, "x_p + (kanan)", "start", 10, C_BLUE)
+    s.line(xc - 40, y0 - 34, xc - 90, y0 - 34, C_BLUE, 1.0, arrow_end=True)
+    s.text(xc - 94, y0 - 30, "x_p − (kiri)", "end", 10, C_BLUE)
+    s.line(xc + 14, y0 + 20, xc + 14, y0 + 60, C_BLUE, 1.0, arrow_end=True)
+    s.text(xc + 18, y0 + 46, "y_p +", "start", 10, C_BLUE)
+
+    # Contoh: tendon pertama dengan x_p diberi garis ukur y_p dan x_p
+    ex = next((t for t in tendons if t.x_p is not None), None)
+    if ex is not None:
+        xt, yt = xc + ex.x_p * g["kx"], y0 + ex.y_p * k
+        s.add(f"<circle cx='{xt:.1f}' cy='{yt:.1f}' r='7' fill='none' "
+              f"stroke='{C_TENDON}' stroke-width='1.5'/>")
+        right = ex.x_p > 0
+        # y_p: garis ukur di luar penampang + garis bantu dari tendon
+        xd = g["x0"] + W + 30 if right else g["x0"] - 30
+        s.line(xt, yt, xd, yt, C_TENDON, 0.7, dash="3,3")
+        s.dim_v(xd, y0, yt, f"y_p = {_n(ex.y_p)}", "right" if right else "left",
+                10, C_TENDON)
+        # x_p: garis ukur di bawah penampang + garis bantu dari tendon
+        ydim = y0 + H + 44
+        s.line(xt, yt, xt, ydim, C_TENDON, 0.7, dash="3,3")
+        s.dim_h(min(xc, xt), max(xc, xt), ydim, f"x_p = {_n(ex.x_p)}",
+                above=False, size=10, color=C_TENDON)
+        note = f"Contoh berlingkar: tendon {ex.id}."
+    elif tendons:
+        note = "Tendon tanpa x_p digambar skematis di dekat web."
+    else:
+        note = "Belum ada tendon: penampang dihitung sebagai beton bertulang."
+
+    ly = y0 + H + 80
+    s.circle(46, ly, 3.5, C_TENDON)
+    s.text(56, ly + 4, f"Tendon dari tabel ({len(tendons)}). {note}", "start", 10,
+           raw=True)
+    s.text(40, ly + 24, "y_p diukur dari serat atas ke titik berat tendon (positif ke "
+           "bawah); x_p dari centerline box (kiri negatif). Satuan mm.", "start", 10)
+    s.text(40, ly + 42, "x_p hanya untuk gambar, tidak memengaruhi kapasitas.",
+           "start", 10, C_GREY)
+    s.text(width / 2, 18, "Asal pengukuran posisi tendon", size=12, color=C_BLUE)
+    return s.render()
