@@ -9,10 +9,10 @@ from datetime import datetime
 from pathlib import Path
 
 from kft_calc import OutputFormat, build_output_filename
+from kft_calc.modules.punching_shear.cli import _build_report_context
 from kft_calc.modules.punching_shear.core import (
     PilePosition,
     PunchingShearInput,
-    PunchingShearOutput,
     calculate_punching_shear,
 )
 from kft_calc.modules.punching_shear.figures import fig_input_punching
@@ -20,21 +20,6 @@ from kft_calc.modules.punching_shear.ui_help import HELP
 from kft_calc.shared.renderer import render_report
 
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
-
-
-def _build_report_context(
-    inputs: PunchingShearInput,
-    result: PunchingShearOutput,
-    header_info: dict,
-) -> dict:
-    """Gabungkan input, output, dan header menjadi context untuk Jinja2."""
-    ctx = inputs.model_dump()
-    ctx.update(result.model_dump())
-    ctx.update(header_info)
-    ctx["A_fmt"] = f"{result.A:.0f}"
-    ctx["a_1_fmt"] = f"{result.a_1:.1f}"
-    ctx["a_2_fmt"] = f"{result.a_2:.1f}"
-    return ctx
 
 
 def main() -> None:

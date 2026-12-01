@@ -25,6 +25,7 @@ from kft_calc.modules.confinement.core import (
     ConfinementInput,
     calculate_metrics,
 )
+from kft_calc.modules.confinement.figures import fig_input_confinement
 from kft_calc.shared.renderer import render_report
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,9 @@ def _build_report_context(
     ctx["Ag_fmt"] = f"{result.Ag:.0f}"
     ctx["Ac_fmt"] = f"{result.Ac:.0f}"
 
+    # Gambar notasi input (SVG, aman untuk Typst bytes)
+    ctx["fig_notation"] = fig_input_confinement(
+        inputs.D, inputs.cover, inputs.d_sp)
     return ctx
 
 

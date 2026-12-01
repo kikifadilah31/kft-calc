@@ -31,6 +31,8 @@
 #tab Jarak tepi pile ke tepi pilecap arah 2, $a_2$ = {{ a_2 }} #u("mm") \
 #tab Posisi tiang: *{{ pile_position }}*
 
+#figure(image(bytes("{{ fig_notation }}"), format: "svg", width: 100%), caption: [Notasi geometri: denah tiang dengan persegi ekuivalen $c_1 = c_2 = sqrt(A)$, jarak $a_1$, $a_2$ ke muka persegi, penampang kritis sejarak $d_v slash 2$ (garis putus), dan potongan tebal pilecap (berskala dari input).])
+
 #v(1em)
 == Properti Geometri Tiang
 Luas penampang tiang:\

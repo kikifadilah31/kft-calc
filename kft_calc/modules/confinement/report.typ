@@ -28,6 +28,8 @@
 #tab Selimut beton, $c$ = {{ cover }} #u("mm") \
 #tab Diameter tulangan spiral, $d_"sp"$ = {{ d_sp }} #u("mm")
 
+#figure(image(bytes("{{ fig_notation }}"), format: "svg", width: 100%), caption: [Notasi penampang: diameter kolom $D$, selimut ke sisi luar spiral, diameter inti $d_c = D - 2 c$, spiral $d_"sp"$, dan spasi spiral $s$ (hasil hitungan).])
+
 #v(1em)
 == Properti Penampang Kolom
 Luas penampang kotor kolom:\

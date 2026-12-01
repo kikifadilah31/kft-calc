@@ -901,7 +901,7 @@ def build_figures(inp: BoxGirderInput, res: BoxGirderOutput) -> dict[str, str]:
                        "s": res.stirrup_design.s,
                        "n_legs": res.stirrup_design.n_legs})
     inp = inp.model_copy(update=update)
-    return {
+    figs = {
         "section": fig_section(inp, res),
         "flexure": fig_flexure(inp, res),
         "strain": fig_strain(inp, res),
@@ -909,6 +909,11 @@ def build_figures(inp: BoxGirderInput, res: BoxGirderOutput) -> dict[str, str]:
         "torsion": fig_torsion(inp, res),
         "rebar": fig_rebar(inp, res),
     }
+    if inp.tendons:  # asal ukur y_p / x_p tendon multi-layer
+        geo = {k: getattr(inp, k) for k in ("h", "b_top", "t_top", "b_bot", "t_bot",
+                                             "t_web", "b_cant")}
+        figs["tendon_origin"] = fig_input_tendon(geo, inp.tendons)
+    return figs
 
 
 # ─── GAMBAR NOTASI INPUT (UI, tanpa hasil hitungan) ─────────────────────────

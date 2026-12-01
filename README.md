@@ -105,7 +105,8 @@ run_kft_calc.bat         wizard pemasangan dan peluncur untuk pengguna Windows
 
 Semua antarmuka menampilkan **gambar notasi** yang digambar dari nilai input saat ini (posisi
 tiang dan penampang kritis punching shear, penampang dan spiral confinement, dimensi dan tendon
-box girder), dan setiap input punya ikon **?** berisi arti, satuan, dan asal ukurnya.
+box girder), dan setiap input punya ikon **?** berisi arti, satuan, dan asal ukurnya. Gambar
+notasi yang sama juga dimuat di laporan PDF.
 
 Setiap modul memisahkan:
 

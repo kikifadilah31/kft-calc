@@ -96,6 +96,9 @@ Pemeriksaan kondisi batas kekuatan (_Strength Limit State_) penampang box girder
 #tab Penampang tanpa tendon aktif: dihitung sebagai *beton bertulang* ($A_"ps"$ = 0, $P_e$ = 0). \
 {% elif sec.multi_tendon -%}
 #tab Tendon multi-layer: {{ sec.tendon_rows | length }} tendon, jarak $y_p$ diukur dari serat atas; $d_p$ dari serat tekan terluar ({{ "serat bawah, momen negatif: " if not pos else "serat atas, momen positif: " }}$d_p = {{ "h - y_p" if not pos else "y_p" }}$). \
+{% if figs.tendon_origin %}
+#figure(image(bytes("{{ figs.tendon_origin }}"), format: "svg", width: 100%), caption: [Asal pengukuran posisi tendon: $y_p$ dari serat atas (positif ke bawah), $x_p$ dari centerline box (kiri negatif, hanya untuk gambar).])
+{% endif -%}
 {% else -%}
 #tab Jumlah strand, $n_"strand"$ = {{ i.n_strands }} \
 #tab Luas satu strand, $A_"strand"$ = {{ f(i.A_strand, 1) }} #u("mm²") \

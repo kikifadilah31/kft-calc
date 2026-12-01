@@ -9,9 +9,9 @@ from datetime import datetime
 from pathlib import Path
 
 from kft_calc import OutputFormat, build_output_filename
+from kft_calc.modules.confinement.cli import _build_report_context
 from kft_calc.modules.confinement.core import (
     ConfinementInput,
-    ConfinementOutput,
     calculate_metrics,
 )
 from kft_calc.modules.confinement.figures import fig_input_confinement
@@ -20,20 +20,6 @@ from kft_calc.shared.renderer import render_report
 
 # Path ke report template
 REPORT_TEMPLATE = Path(__file__).resolve().parent / "report.typ"
-
-
-def _build_report_context(
-    inputs: ConfinementInput,
-    result: ConfinementOutput,
-    header_info: dict,
-) -> dict:
-    """Gabungkan input, output, dan header menjadi context untuk Jinja2."""
-    ctx = inputs.model_dump()
-    ctx.update(result.model_dump())
-    ctx.update(header_info)
-    ctx["Ag_fmt"] = f"{result.Ag:.0f}"
-    ctx["Ac_fmt"] = f"{result.Ac:.0f}"
-    return ctx
 
 
 def main() -> None:

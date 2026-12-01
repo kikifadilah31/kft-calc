@@ -70,3 +70,57 @@ def test_every_input_has_help(module, toggle):
     assert not missing, f"Input tanpa help: {missing}"
     # gambar notasi dirender tanpa peringatan gagal
     assert not any("Gambar notasi" in w.value for w in at.warning)
+
+
+HEADER = {"client": "C", "project": "P", "project_number": "1", "job": "1",
+          "date": "01/12/2026", "version": "V1", "engineer": "E",
+          "checked_by": "AD", "reviewer": "R"}
+
+
+@pytest.mark.parametrize("module", ["punching_shear", "confinement"])
+def test_report_contains_notation_figure(module):
+    import importlib
+
+    from kft_calc import OutputFormat
+    from kft_calc.shared.renderer import render_report
+
+    cli = importlib.import_module(f"kft_calc.modules.{module}.cli")
+    core = importlib.import_module(f"kft_calc.modules.{module}.core")
+    if module == "punching_shear":
+        inp = core.PunchingShearInput(P_u=12100.0, fc=35.0, D=1800.0, t=3000.0,
+                                      cover=50.0, a_1=2597.6, a_2=2597.6)
+        res = core.calculate_punching_shear(inp)
+    else:
+        inp = core.ConfinementInput(fc=30.0, fyh=420.0, D=1500.0, cover=50.0,
+                                    d_sp=22.0)
+        res = core.calculate_metrics(inp)
+    ctx = cli._build_report_context(inp, res, dict(HEADER))
+    typ = render_report(cli.REPORT_TEMPLATE, dict(ctx), OutputFormat.TYP).decode()
+    assert 'image(bytes("<svg' in typ and "Notasi" in typ
+    pdf = render_report(cli.REPORT_TEMPLATE, ctx, OutputFormat.PDF)
+    assert pdf[:4] == b"%PDF"
+
+
+def test_box_girder_report_has_tendon_origin():
+    from kft_calc import OutputFormat
+    from kft_calc.modules.box_girder.context import build_report_context
+    from kft_calc.modules.box_girder.core import (
+        BoxGirderInput,
+        MomentSign,
+        TendonLayer,
+        calculate_box_girder,
+    )
+    from kft_calc.modules.box_girder.ui import REPORT_TEMPLATE
+    from kft_calc.shared.renderer import render_report
+
+    inp = BoxGirderInput(
+        fc=50.0, fpe=1100.0, fy=420.0, d_duct=100.0, s=150.0, d_stirrup=19.0,
+        h=3000.0, b_top=11200.0, t_top=400.0, b_bot=6300.0, t_bot=400.0,
+        t_web=600.0, d_s=2900.0, A_s=20000.0, M_u=50000.0, V_u=0.0,
+        moment_sign=MomentSign.NEGATIVE,
+        tendons=[TendonLayer(id="T1", A_ps=3080.0, y_p=250.0, x_p=-2500.0)])
+    res = calculate_box_girder(inp)
+    ctx = build_report_context(inp, res, dict(HEADER, station="1", elem="1",
+                                               part="I"), "T")
+    typ = render_report(REPORT_TEMPLATE, ctx, OutputFormat.TYP).decode()
+    assert "Asal pengukuran posisi tendon" in typ

@@ -26,6 +26,7 @@ from kft_calc.modules.punching_shear.core import (
     PunchingShearInput,
     calculate_punching_shear,
 )
+from kft_calc.modules.punching_shear.figures import fig_input_punching
 from kft_calc.shared.renderer import render_report
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,10 @@ def _build_report_context(
     ctx["a_1_fmt"] = f"{result.a_1:.1f}"
     ctx["a_2_fmt"] = f"{result.a_2:.1f}"
 
+    # Gambar notasi input (SVG, aman untuk Typst bytes)
+    ctx["fig_notation"] = fig_input_punching(
+        inputs.D, inputs.t, inputs.cover, inputs.a_1, inputs.a_2,
+        inputs.pile_position)
     return ctx
 
 
