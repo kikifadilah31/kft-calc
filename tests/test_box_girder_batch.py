@@ -255,7 +255,8 @@ def test_capacity_summary_hand_check():
     )
     r = calculate_box_girder(inp)
     c, g, t, st = r.capacity, r.shear_general, r.torsion, r.stirrup_design
-    assert c.M_u == -FORCE_DEFAULTS["M_u"] and c.phi_M_n == -r.M_r_governing
+    assert c.M_u == pytest.approx(-FORCE_DEFAULTS["M_u"], abs=0.1)
+    assert c.phi_M_n == -r.M_r_governing
     assert c.phi_V_n == pytest.approx(2 * g.phi_V_n, abs=0.2)
     At = min(math.pi * st.D**2 / 4 / st.s - g.Av_s_req / 2,
              r.at_design.A_bar / r.at_design.s)

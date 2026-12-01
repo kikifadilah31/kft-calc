@@ -9,15 +9,24 @@ Tidak ada kalkulasi rekayasa di sini.
 SECTION_INFO = {"station": "71", "elem": "1021", "part": "J[1022]"}
 ELEMENT_ID = "STA71-E1021"
 
-# Gaya terfaktor bawaan UI: dipilih agar semua tulangan dibutuhkan (A_s lentur,
-# sengkang di atas minimum, torsi aktif T_u > 0.25 phi T_cr) untuk pengecekan.
+# Gaya terfaktor bawaan UI: kombinasi paling berpengaruh di Elem 1021 J[1022]
+# dari gaya ultimate model, yaitu E1_STR_Y000PP (penentu envelope batch untuk
+# A_s pelat atas/bawah, A_l web, dan A_t; T_u terbesar sehingga torsi aktif).
+# Konvensi sama dengan batch: M_u = |Moment-y| (negatif), V_u = |Shear-z|,
+# T_u = |Torsion|, N_u = Axial (tarik +), V_p = 0 (prategang sudah di model).
+FORCE_COMBO = "E1_STR_Y000PP"
 FORCE_DEFAULTS = {
-    "M_u": 1010000.0,  # kN.m
-    "V_u": 16000.0,  # kN
-    "V_p": 1500.0,  # kN
-    "T_u": 34000.0,  # kN.m
-    "N_u": 0.0,  # kN
+    "M_u": 593765.85,  # kN.m, Moment-y = -593765.85 (momen negatif)
+    "V_u": 26083.12,  # kN
+    "V_p": 0.0,  # kN
+    "T_u": 40127.34,  # kN.m
+    "N_u": -3346.15,  # kN (tekan)
 }
+
+# f_cpe (MPa) dari tegangan beban PR di Elem 1021 J[1022]: rata-rata
+# Sig-xx(Summation) Pos-1/Pos-2 (serat atas = serat tarik momen negatif)
+# = -13 500 kN/m2 -> 13.5 MPa tekan.
+FCPE_DEFAULT = 13.5
 
 SECTION_DEFAULTS = {
     "h": 6000.0,

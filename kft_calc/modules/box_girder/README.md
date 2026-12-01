@@ -70,6 +70,9 @@ berskala dari nilai input saat ini.
 - **Tendon multi-lapis**: tiap tendon punya A_ps dan `y_p` (selalu diukur **dari serat atas**),
   opsional f_pe sendiri dan `x_p` (posisi horizontal, hanya untuk gambar).
 - **Gaya terfaktor yang bekerja bersamaan**: M_u dengan tandanya, V_u, V_p, T_u, N_u (tarik positif).
+  Nilai bawaan UI adalah kombinasi paling berpengaruh di Station 71 dari model (E1_STR_Y000PP,
+  penentu envelope batch untuk A_s pelat, A_l web, dan A_t) dengan V_p = 0 seperti pada batch, dan
+  f_cpe = 13.5 MPa dari tegangan beban PR di serat atas (serat tarik momen negatif).
 - **Faktor tahanan** sebagai input: φ_v (geser dan torsi), φ_c (aksial pada 5.7.3.5-1),
   batas atas φ lentur.
 - **Mode A_s**: cek (A_s diberikan) atau desain (A_s dicari sampai syarat lentur, tulangan minimum,

@@ -29,6 +29,8 @@ from kft_calc.modules.box_girder.core import (
 from kft_calc.modules.box_girder.defaults import (
     DEFAULT_TENDON_TEXT,
     ELEMENT_ID,
+    FCPE_DEFAULT,
+    FORCE_COMBO,
     FORCE_DEFAULTS,
     SECTION_DEFAULTS,
     SECTION_INFO,
@@ -413,11 +415,12 @@ def main() -> None:
                     "y_t - sumbu berat ke serat atas (mm)", min_value=0.0,
                     value=3071.3, step=10.0, key="val_y_t", format="%.6g",
                     help=HELP["y_t"])
-            if st.checkbox("Input manual f_cpe", key="ovr_f_cpe",
+            if st.checkbox("Input manual f_cpe", value=True, key="ovr_f_cpe",
                            help=HELP["ovr_f_cpe"]):
                 overrides["f_cpe_override"] = st.number_input(
                     "f_cpe - tegangan tekan prategang efektif di serat tarik, "
-                    "dari model (MPa)", min_value=0.0, value=9.815, step=0.1,
+                    "dari model (MPa)", min_value=0.0, value=FCPE_DEFAULT,
+                    step=0.1,
                     key="val_f_cpe", format="%.4f",
                     help=HELP["f_cpe"])
         with c2:
@@ -619,8 +622,12 @@ def main() -> None:
             T_u = _num(st, "T_u (kN.m)", FORCE_DEFAULTS["T_u"], 100.0, 0.0,
                        help=HELP["T_u"])
         with c3:
-            N_u = st.number_input("N_u, tarik positif (kN)", value=0.0, step=100.0,
+            N_u = st.number_input("N_u, tarik positif (kN)",
+                                  value=FORCE_DEFAULTS["N_u"], step=100.0,
                                   help=HELP["N_u"])
+        st.caption(f"Bawaan: kombinasi {FORCE_COMBO} di Station "
+                   f"{SECTION_INFO['station']} (penentu envelope), V_p = 0 karena "
+                   "pengaruh prategang sudah ada di gaya model.")
 
     # ── Informasi laporan ──
     with tab_rep:
