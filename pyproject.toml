@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kft-calc"
+version = "0.2.0"
+description = "Perhitungan struktur beton jembatan (AASHTO LRFD) dengan laporan Typst/PDF, berjalan lokal"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "typer",
+    "streamlit",
+    "typst",
+    "pandas",
+    "jinja2",
+    "pydantic>=2.0",
+    "openpyxl>=3.1.5",
+    "xlsxwriter>=3.3.5",
+    "matplotlib>=3.10.9",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "hypothesis"]
+
+[project.scripts]
+kft-calc            = "kft_calc.cli:main"
+confinement-cli     = "kft_calc.modules.confinement.cli:main"
+confinement-ui      = "kft_calc.modules.confinement.ui:run_ui"
+punching-shear-cli  = "kft_calc.modules.punching_shear.cli:main"
+punching-shear-ui   = "kft_calc.modules.punching_shear.ui:run_ui"
+box-girder-ui       = "kft_calc.modules.box_girder.ui:run_ui"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts   = "-v --tb=short"
+
+[tool.ruff]
+line-length    = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP"]

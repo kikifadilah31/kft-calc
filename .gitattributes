@@ -1,0 +1,5 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Skrip batch Windows wajib CRLF
+*.bat text eol=crlf
