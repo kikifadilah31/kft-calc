@@ -924,9 +924,9 @@ class TestMultiTendon:
         from kft_calc.modules.box_girder.defaults import DEFAULT_TENDON_TEXT
 
         td = parse_tendon_text(DEFAULT_TENDON_TEXT)
-        assert len(td) == 24
-        assert sum(t.A_ps for t in td) == pytest.approx(73920.0)
-        assert td[0].id == "T01L" and td[0].y_p == 200.0
+        assert len(td) == 34
+        assert sum(t.A_ps for t in td) == pytest.approx(104720.0)
+        assert td[0].id == "B1_P01_T01_L_SGPT" and td[0].y_p == 250.0
         rows = parse_tendon_text("id,A_ps,y_p\nT1,3080,150\nT2,3080,750")
         assert [(r.id, r.y_p) for r in rows] == [("T1", 150.0), ("T2", 750.0)]
         with pytest.raises(ValueError):
@@ -981,8 +981,8 @@ class TestSectionModulusOverride:
             **SECTION_DEFAULTS,
         )
         r = calculate_box_girder(inp)
-        assert r.section.A_g == pytest.approx(10300000.0, abs=1.0)
-        assert r.section.y_p_c == pytest.approx((16 * 200 + 8 * 450) / 24, abs=0.1)
+        assert r.section.A_g == pytest.approx(18579455.0, abs=1.0)
+        assert r.section.y_p_c == pytest.approx(7844 / 34, abs=0.1)
         assert r.status in ("OK", "NOT OK")
 
 
@@ -1012,9 +1012,9 @@ class TestTendonXp:
         from kft_calc.modules.box_girder.defaults import DEFAULT_TENDON_TEXT
 
         td = {t.id: t for t in parse_tendon_text(DEFAULT_TENDON_TEXT)}
-        assert len(td) == 24
-        assert td["T02L"].x_p == -2750.0
-        assert td["T12R"].x_p == 2450.0
+        assert len(td) == 34
+        assert td["B1_P01_T02_L_SGPT"].x_p == -2750.0
+        assert td["B1_P01_T13_R_SG09"].x_p == 4400.0
         rows = parse_tendon_text("T1 3080 150 -1100\nT2 3080 150")
         assert rows[0].x_p == -1100.0 and rows[1].x_p is None
 
@@ -1113,7 +1113,7 @@ class TestTendonFpe:
         from kft_calc.modules.box_girder.defaults import DEFAULT_TENDON_TEXT
 
         td = {t.id: t for t in parse_tendon_text(DEFAULT_TENDON_TEXT)}
-        assert td["T02L"].f_pe == pytest.approx(1110.0)
+        assert td["B1_P01_T01_L_SGPT"].f_pe == pytest.approx(1054.082222)
         rows = parse_tendon_text(
             "T1 3080 150 -1100 1120.5\nT2 3080 150 900\nT3 3080 150"
         )

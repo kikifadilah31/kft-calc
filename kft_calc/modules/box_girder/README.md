@@ -53,7 +53,7 @@ kft-calc ui box-girder
 
 Dari clone repo: `uv run kft-calc ui box-girder`. Halaman utama punya pilihan **Satu penampang** dan
 **Batch semua section**. Modul ini tidak punya CLI perhitungan; UI adalah satu-satunya antarmuka.
-Nilai bawaan UI adalah penampang contoh sintetis di dekat pilar.
+Nilai bawaan UI adalah penampang contoh di dekat pilar (Station 71, 34 tendon).
 
 ## Satu penampang
 

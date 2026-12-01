@@ -4,7 +4,7 @@ Streamlit UI untuk modul kapasitas penampang box girder.
 Entry point: box-girder-ui
 Menjalankan: streamlit run kft_calc/modules/box_girder/ui.py
 
-Nilai default = penampang contoh sintetis di dekat pilar (defaults.py), 24 tendon
+Nilai default = data model (Station 71, Elem 1021, Part J[1022]), 34 tendon
 dengan f_pe per tendon.
 """
 
