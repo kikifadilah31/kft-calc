@@ -3,6 +3,11 @@ Plot SVG hasil batch: kebutuhan dan penulangan tiap bagian sepanjang stationing.
 
 Memakai builder `_Svg` dari figures.py (tanpa dependensi baru). SVG aman
 disisipkan ke Typst (kutip tunggal, tanpa backslash/baris baru).
+
+Gaya grafik mengikuti repo box_girder_section_capacity (hanya tampilan), sama
+dengan plot matplotlib di batch_spaghetti.py: bingkai hitam, grid mayor/minor
+putus-putus, tick mayor/minor, kebutuhan/gaya biru tua, terpasang/tahanan merah,
+status tidak OK = lingkaran ungu (dan silang hitam di tahanan).
 """
 
 from __future__ import annotations
@@ -12,12 +17,17 @@ import math
 import pandas as pd
 
 from kft_calc.modules.box_girder.batch import TRANSVERSE, ZONE_LABEL
-from kft_calc.modules.box_girder.figures import C_BLUE, C_GREY, C_STEEL, INK, _Svg
+from kft_calc.modules.box_girder.figures import C_GREY, INK, _Svg
 
-C_REQ = "#c0392b"
-C_PROV = C_STEEL
-C_BAR = C_BLUE
-C_BAD = "#7b1fa2"  # status tidak OK: segitiga ungu (beda dari titik envelope)
+C_REQ = "#000080"  # kebutuhan / gaya (navy)
+C_PROV = "#ff0000"  # terpasang / tahanan (merah)
+C_BAR = C_PROV
+C_LIM = "#008000"  # ambang 0.25 phi T_cr (hijau)
+C_BAD = "#800080"  # status tidak OK: lingkaran ungu
+C_AXIS = "#000000"
+C_GRID = "#999999"  # grid mayor (0.6)
+C_GRID_MINOR = "#cccccc"  # grid minor (0.8)
+TITLE_SIZE = 13
 C_VN = "#e65100"  # V_n,maks terlampaui: belah ketupat oranye + pita latar
 C_VN_BAND = "#fff3e0"
 VN_TAG = "V_n,maks"  # potongan teks status sengkang dari core
@@ -84,9 +94,62 @@ def _vn_marker(s: _Svg, x: float, y: float, r: float = 4.6) -> None:
 
 
 def _bad_marker(s: _Svg, x: float, y: float, r: float = 4.6) -> None:
-    """Segitiga ungu berpusat di (x, y) untuk status tidak OK."""
-    s.poly([(x, y - r), (x + 0.87 * r, y + 0.5 * r), (x - 0.87 * r, y + 0.5 * r)],
-           fill=C_BAD, stroke="white", width=0.6)
+    """Lingkaran ungu berpusat di (x, y) untuk status tidak OK."""
+    s.circle(x, y, r, C_BAD, "white")
+
+
+def _x_marker(s: _Svg, x: float, y: float, r: float = 4.0) -> None:
+    """Silang hitam: tahanan kombinasi yang gagal (section kritis)."""
+    s.line(x - r, y - r, x + r, y + r, C_AXIS, 1.4)
+    s.line(x - r, y + r, x + r, y - r, C_AXIS, 1.4)
+
+
+def _frame(s: _Svg, left: float, top: float, pw: float, h: float) -> None:
+    """Bingkai panel hitam (di atas data agar tepi tegas)."""
+    s.rect(left, top, pw, h, fill="none", stroke=C_AXIS, width=1.0)
+
+
+def _grid_y(s: _Svg, left: float, pw: float, values: list[float], Y,
+            step: float) -> None:
+    """Grid horizontal mayor (tiap step) dan minor (step/5), tick di kiri."""
+    if len(values) > 1:
+        lo, hi = min(values), max(values)
+        k, v = 0, lo
+        while v <= hi + 1e-9:
+            if k % 5:
+                s.line(left, Y(v), left + pw, Y(v), C_GRID_MINOR, 0.5, dash="3 3")
+                s.line(left - 3.5, Y(v), left, Y(v), C_AXIS, 0.8)
+            k += 1
+            v = lo + k * step / 5
+    for v in values:
+        s.line(left, Y(v), left + pw, Y(v), C_GRID, 0.8, dash="5 3")
+        s.line(left - 7, Y(v), left, Y(v), C_AXIS, 1.4)
+
+
+def _x_ticks(x_min: float, x_max: float) -> tuple[float, list[float]]:
+    xs = _nice_step(x_max - x_min, 9)
+    t = math.ceil(x_min / xs) * xs
+    out = []
+    while t <= x_max + 1e-9:
+        out.append(t)
+        t += xs
+    return xs, out
+
+
+def _grid_x(s: _Svg, X, xs: float, ticks: list[float], y_top: float,
+            y_bot: float, x_min: float, x_max: float) -> None:
+    """Grid tegak mayor/minor dan tick di bawah panel."""
+    if ticks:
+        k, v = 0, ticks[0] - xs
+        while v <= x_max + 1e-9:
+            if k % 5 and v >= x_min - 1e-9:
+                s.line(X(v), y_top, X(v), y_bot, C_GRID_MINOR, 0.5, dash="3 3")
+                s.line(X(v), y_bot, X(v), y_bot + 3.5, C_AXIS, 0.8)
+            k += 1
+            v = ticks[0] - xs + k * xs / 5
+    for v in ticks:
+        s.line(X(v), y_top, X(v), y_bot, C_GRID, 0.8, dash="5 3")
+        s.line(X(v), y_bot, X(v), y_bot + 7, C_AXIS, 1.4)
 
 
 def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
@@ -103,9 +166,9 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
     left, right, top = 70.0, 20.0, 48.0
     h1, gap = 170.0, 34.0
     h2 = (170.0 if legs else 110.0) if mode == "spacing" else 80.0
-    height = top + h1 + gap + h2 + 46
+    height = top + h1 + gap + h2 + 50
     s = _Svg(width, height)
-    s.text(width / 2, 18, ZONE_LABEL.get(zone, zone), "middle", 11, INK)
+    s.text(width / 2, 20, ZONE_LABEL.get(zone, zone), "middle", TITLE_SIZE, INK)
     if data.empty or not (data.A_req > 0).any():
         s.text(width / 2, height / 2, "Tidak ada kebutuhan", "middle", 10, C_GREY)
         return s.render()
@@ -120,6 +183,7 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
 
     rows = list(data.itertuples())
     pairs = list(zip(rows, rows[1:]))
+    xs, xticks = _x_ticks(x_min, x_max)
 
     # ── Panel 1: luas perlu dan terpasang ──
     y_hi = max(float(data.A_req.max()), float(data.A_prov.max()), 1.0)
@@ -130,13 +194,13 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
     def Y1(v: float) -> float:
         return y0 - v / y_top * h1
 
-    s.rect(left, top, pw, h1, fill="none", stroke=C_GREY, width=0.6)
+    yt = []
     v = 0.0
     while v <= y_top + 1e-9:
-        s.line(left, Y1(v), left + pw, Y1(v), "#e3e3e3", 0.5)
-        s.text(left - 6, Y1(v) + 4, f"{v:,.0f}", "end", 8, C_GREY)
+        yt.append(v)
+        s.text(left - 9, Y1(v) + 4, f"{v:,.0f}", "end", 9, INK)
         v += step
-    s.text(16, top + h1 / 2, f"A ({unit})", "middle", 8, C_GREY, rotate=-90)
+    s.text(16, top + h1 / 2, f"A ({unit})", "middle", 9.5, INK, rotate=-90)
 
     # Pita latar station dengan V_n,maks terlampaui (tambah kaki tidak menolong)
     vn = data.status.astype(str).str.contains(VN_TAG, regex=False)
@@ -147,15 +211,17 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
             xb = X((sts[i] + sts[i + 1]) / 2) if i + 1 < len(sts) else X(sts[i])
             s.rect(xa, top, max(xb - xa, 1.0), h1, fill=C_VN_BAND, stroke="none",
                    width=0)
+    _grid_y(s, left, pw, yt, Y1, step)
+    _grid_x(s, X, xs, xticks, top, y0, x_min, x_max)
 
     # Garis hanya di antara station yang dihitung (tidak melompati celah data)
     joined = [(a, b) for a, b in pairs
               if not (pd.isna(a.A_req) or pd.isna(b.A_req))]
     for a, b in joined:
-        s.line(X(a.station), Y1(a.A_prov), X(b.station), Y1(a.A_prov), C_PROV, 1.2)
-        s.line(X(b.station), Y1(a.A_prov), X(b.station), Y1(b.A_prov), C_PROV, 1.2)
+        s.line(X(a.station), Y1(a.A_prov), X(b.station), Y1(a.A_prov), C_PROV, 2.0)
+        s.line(X(b.station), Y1(a.A_prov), X(b.station), Y1(b.A_prov), C_PROV, 2.0)
     for a, b in joined:
-        s.line(X(a.station), Y1(a.A_req), X(b.station), Y1(b.A_req), C_REQ, 1.1)
+        s.line(X(a.station), Y1(a.A_req), X(b.station), Y1(b.A_req), C_REQ, 1.5)
     for r in rows:
         if pd.isna(r.A_req):  # tidak dihitung
             s.text(X(r.station), y0 - 3, "×", "middle", 9, C_GREY)
@@ -167,8 +233,10 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
                 _vn_marker(s, X(r.station), Y1(r.A_req))
             elif bad:
                 _bad_marker(s, X(r.station), Y1(r.A_req))
+                _x_marker(s, X(r.station), Y1(r.A_prov))
             else:
                 s.circle(X(r.station), Y1(r.A_req), 2.2, C_REQ)
+    _frame(s, left, top, pw, h1)
 
     # ── Panel 2: D (mode spasi) atau s (mode diameter) ──
     key, lab = ("D", "batang") if mode == "spacing" else ("s", "s (mm)")
@@ -182,8 +250,8 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
         key = "Dplot"
     vals = data[key].dropna()
     y20 = y0 + gap + h2
-    s.rect(left, y0 + gap, pw, h2, fill="none", stroke=C_GREY, width=0.6)
-    s.text(16, y0 + gap + h2 / 2, lab, "middle", 8, C_GREY, rotate=-90)
+    _grid_x(s, X, xs, xticks, y0 + gap, y20, x_min, x_max)
+    s.text(16, y0 + gap + h2 / 2, lab, "middle", 9.5, INK, rotate=-90)
     if not vals.empty:
         lo, hi = float(vals.min()), float(vals.max())
         if hi - lo < 1e-9:
@@ -202,16 +270,17 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
             ticks = {(tk, f"{tk:.0f}") for tk in set(vals.round(0))}
         last_y = None
         for tick, tl in sorted(ticks):
-            s.line(left, Y2(tick), left + pw, Y2(tick), "#e3e3e3", 0.5)
+            s.line(left, Y2(tick), left + pw, Y2(tick), C_GRID, 0.8, dash="5 3")
+            s.line(left - 7, Y2(tick), left, Y2(tick), C_AXIS, 1.4)
             if last_y is None or last_y - Y2(tick) >= 8:  # lewati label rapat
-                s.text(left - 6, Y2(tick) + 4, tl, "end", 8, C_GREY)
+                s.text(left - 9, Y2(tick) + 4, tl, "end", 9, INK)
                 last_y = Y2(tick)
         for a, b in pairs:  # terputus bila salah satu tidak butuh tulangan
             va, vb = getattr(a, key), getattr(b, key)
             if pd.isna(va) or pd.isna(vb):
                 continue
-            s.line(X(a.station), Y2(va), X(b.station), Y2(va), C_BAR, 1.4)
-            s.line(X(b.station), Y2(va), X(b.station), Y2(vb), C_BAR, 1.0)
+            s.line(X(a.station), Y2(va), X(b.station), Y2(va), C_BAR, 2.0)
+            s.line(X(b.station), Y2(va), X(b.station), Y2(vb), C_BAR, 1.2)
         prev = None
         placed: list[tuple[float, float, float]] = []  # (x0, x1, y) label
 
@@ -224,7 +293,7 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
                 if all(x >= x1 + 2 or x + w <= x0 - 2 or abs(yy - y1) >= 9
                        for x0, x1, y1 in placed):
                     break
-            s.text(x, yy, txt, "start", 7.5, C_BAR)
+            s.text(x, yy, txt, "start", 8, C_BAR)
             placed.append((x, x + w, yy))
 
         for r in rows:
@@ -250,15 +319,11 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
                 put_label(X(r.station) + 3, Y2(val), txt)
             prev = cur
 
+    _frame(s, left, y0 + gap, pw, h2)
     # Sumbu x (station)
-    xs = _nice_step(x_max - x_min, 9)
-    t = math.ceil(x_min / xs) * xs
-    while t <= x_max + 1e-9:
-        for yb in (y0, y20):
-            s.line(X(t), yb, X(t), yb + 4, C_GREY, 0.6)
-        s.text(X(t), y20 + 15, f"{t:g}", "middle", 8, C_GREY)
-        t += xs
-    s.text(left + pw / 2, y20 + 30, "Station", "middle", 8.5, C_GREY)
+    for t in xticks:
+        s.text(X(t), y20 + 19, f"{t:g}", "middle", 9, INK)
+    s.text(left + pw / 2, y20 + 36, "Station", "middle", 10, INK)
     if (data.bundle > 1).any():  # keterangan bundle di celah atas panel 2
         bx = left + pw - 150
         _bundle_marker(s, bx, y0 + gap - 10, C_BAR)
@@ -266,9 +331,9 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
 
     # Legenda (di atas panel agar tidak menimpa data)
     lx, ly = left + 8, 35.0
-    s.line(lx, ly, lx + 18, ly, C_REQ, 1.1)
+    s.line(lx, ly, lx + 18, ly, C_REQ, 1.5)
     s.text(lx + 22, ly + 3, "perlu (envelope)", "start", 8, C_REQ)
-    s.line(lx + 135, ly, lx + 153, ly, C_PROV, 1.2)
+    s.line(lx + 135, ly, lx + 153, ly, C_PROV, 2.0)
     s.text(lx + 157, ly + 3, "terpasang", "start", 8, C_PROV)
     _bad_marker(s, lx + 245, ly)
     s.text(lx + 253, ly + 3, "status tidak OK", "start", 8, C_BAD)
@@ -332,9 +397,9 @@ def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
     title, dk, ck, unit = CAP_KINDS[kind]
     data = capacity_by_station(runs, kind)
     left, right, top, h = 78.0, 20.0, 48.0, 230.0
-    height = top + h + 46
+    height = top + h + 50
     s = _Svg(width, height)
-    s.text(width / 2, 18, title, "middle", 11, INK)
+    s.text(width / 2, 20, title.replace("phi ", "φ"), "middle", TITLE_SIZE, INK)
     if data.empty:
         s.text(width / 2, height / 2, "Tidak ada data", "middle", 10, C_GREY)
         return s.render()
@@ -358,59 +423,64 @@ def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
         hi = lo + step
     y0 = top + h
 
-    def Y(v: float) -> float:
-        return y0 - (v - lo) / (hi - lo) * h
+    flip = kind == "M"  # sumbu momen dibalik: momen negatif di atas
 
-    s.rect(left, top, pw, h, fill="none", stroke=C_GREY, width=0.6)
+    def Y(v: float) -> float:
+        frac = (v - lo) / (hi - lo)
+        return top + frac * h if flip else y0 - frac * h
+
+    yt = []
     v = lo
     while v <= hi + 1e-9:
-        s.line(left, Y(v), left + pw, Y(v), "#cccccc" if abs(v) < 1e-9 else "#e3e3e3",
-               0.9 if abs(v) < 1e-9 else 0.5)
-        s.text(left - 6, Y(v) + 4, f"{v:,.0f}", "end", 8, C_GREY)
+        yt.append(v)
+        s.text(left - 9, Y(v) + 4, f"{v:,.0f}", "end", 9, INK)
         v += step
-    s.text(16, top + h / 2, f"({unit})", "middle", 8, C_GREY, rotate=-90)
+    xs, xticks = _x_ticks(x_min, x_max)
+    _grid_y(s, left, pw, yt, Y, step)
+    _grid_x(s, X, xs, xticks, top, y0, x_min, x_max)
+    if lo < 0 < hi:
+        s.line(left, Y(0.0), left + pw, Y(0.0), C_AXIS, 0.6)
+    s.text(16, top + h / 2, f"({unit})", "middle", 9.5, INK, rotate=-90)
 
     rows = list(data.itertuples())
     pairs = list(zip(rows, rows[1:]))
     if kind == "T":  # ambang torsi 0.25 phi T_cr
         for a, b in pairs:
-            s.line(X(a.station), Y(a.T_lim), X(b.station), Y(b.T_lim), C_GREY, 0.9,
-                   dash="4 3")
+            s.line(X(a.station), Y(a.T_lim), X(b.station), Y(b.T_lim), C_LIM, 1.4,
+                   dash="2 3")
     for a, b in pairs:
         s.line(X(a.station), Y(getattr(a, ck)), X(b.station), Y(getattr(b, ck)),
-               C_PROV, 1.3)
+               C_PROV, 2.0)
     for a, b in pairs:
         s.line(X(a.station), Y(getattr(a, dk)), X(b.station), Y(getattr(b, dk)),
-               C_REQ, 1.1)
+               C_REQ, 1.5)
     for r in rows:
         x, yd = X(r.station), Y(getattr(r, dk))
         if r.ratio > 1.0 + 1e-9:
             _bad_marker(s, x, yd)
+            _x_marker(s, x, Y(getattr(r, ck)))
         else:
             s.circle(x, yd, 2.0, C_REQ)
-        s.circle(x, Y(getattr(r, ck)), 1.6, C_PROV)
+            s.circle(x, Y(getattr(r, ck)), 1.6, C_PROV)
+    _frame(s, left, top, pw, h)
 
-    xs = _nice_step(x_max - x_min, 9)
-    t = math.ceil(x_min / xs) * xs
-    while t <= x_max + 1e-9:
-        s.line(X(t), y0, X(t), y0 + 4, C_GREY, 0.6)
-        s.text(X(t), y0 + 15, f"{t:g}", "middle", 8, C_GREY)
-        t += xs
-    s.text(left + pw / 2, y0 + 30, "Station", "middle", 8.5, C_GREY)
+    for t in xticks:
+        s.text(X(t), y0 + 19, f"{t:g}", "middle", 9, INK)
+    s.text(left + pw / 2, y0 + 36, "Station", "middle", 10, INK)
 
     lx, ly = left + 8, 35.0
     dem_lab = {"M": "M_u", "V": "V_u", "T": "T_u"}[kind]
     cap_lab = {"M": "φM_n", "V": "φV_n", "T": "φT_n"}[kind]
-    s.line(lx, ly, lx + 18, ly, C_REQ, 1.1)
+    s.line(lx, ly, lx + 18, ly, C_REQ, 1.5)
     s.text(lx + 22, ly + 3, f"{dem_lab} (kombinasi penentu)", "start", 8, C_REQ)
-    s.line(lx + 175, ly, lx + 193, ly, C_PROV, 1.3)
+    s.line(lx + 175, ly, lx + 193, ly, C_PROV, 2.0)
     s.text(lx + 197, ly + 3, cap_lab, "start", 8, C_PROV)
     _bad_marker(s, lx + 250, ly)
     s.text(lx + 258, ly + 3, "gaya > tahanan", "start", 8, C_BAD)
     if kind == "T":
-        s.line(lx + 350, ly, lx + 368, ly, C_GREY, 0.9, dash="4 3")
+        s.line(lx + 350, ly, lx + 368, ly, C_LIM, 1.4, dash="2 3")
         s.text(lx + 372, ly + 3, "0.25 φT_cr (di bawahnya torsi diabaikan)", "start", 8,
-           C_GREY)
+               C_LIM)
     return s.render()
 
 

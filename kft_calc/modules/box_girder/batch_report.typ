@@ -56,7 +56,7 @@ Desain tulangan seluruh section (I dan J) sepanjang stationing untuk semua kombi
 
 == Diagram Kebutuhan dan Penulangan per Bagian
 
-Garis merah: kebutuhan envelope per station (maksimum section I/J); garis hijau: luas terpasang; segitiga ungu: status tidak OK; panel bawah: {% if mode_key == "spacing" %}diameter{% else %}spasi{% endif %} hasil. Titik kosong abu-abu: tulangan bagian tersebut *tidak perlu* di station itu — untuk $A_ell$ web dan $A_t$ pelat karena torsi diabaikan ($T_u <= 0.25 phi T_"cr"$) pada semua kombinasi. Tulangan minimum susut dan suhu (5.10.6) tidak dihitung oleh program ini dan tetap harus dipasang.
+Garis biru tua: kebutuhan envelope per station (maksimum section I/J); garis merah: luas terpasang; lingkaran ungu: status tidak OK (silang hitam: luas terpasang); panel bawah: {% if mode_key == "spacing" %}diameter{% else %}spasi{% endif %} hasil. Titik kosong abu-abu: tulangan bagian tersebut *tidak perlu* di station itu — untuk $A_ell$ web dan $A_t$ pelat karena torsi diabaikan ($T_u <= 0.25 phi T_"cr"$) pada semua kombinasi. Tulangan minimum susut dan suhu (5.10.6) tidak dihitung oleh program ini dan tetap harus dipasang.
 
 {% for zone, svg in figs.items() %}
 #figure(image(bytes("{{ svg }}"), format: "svg", width: 100%), caption: [{{ t(zone_labels[zone]) }}])
@@ -65,7 +65,7 @@ Garis merah: kebutuhan envelope per station (maksimum section I/J); garis hijau:
 {% if spag_zone %}
 == Spaghetti Kebutuhan Tulangan per Bagian
 
-Garis tipis: kebutuhan tiap kombinasi beban (biru; oranye = kombinasi berawalan E / gempa), maksimum section I/J di station yang sama; station tanpa kebutuhan bernilai nol. Garis hijau tegas: tulangan terpasang (envelope); garis merah putus-putus: envelope kebutuhan; segitiga ungu: status tidak OK. Tulangan transversal (sengkang, $A_t$) diplot sebagai $A\/s$ per batang (mm²/mm) agar kombinasi dengan spasi berbeda sebanding. Label: $n$D–s untuk sengkang ($n$ kaki per web), 2D–s untuk bundle 2 batang.
+Garis tipis: kebutuhan tiap kombinasi beban (biru; oranye = kombinasi berawalan E / gempa), maksimum section I/J di station yang sama; station tanpa kebutuhan bernilai nol. Garis merah tegas: tulangan terpasang (envelope); garis biru tua: envelope kebutuhan; lingkaran ungu / silang hitam: kebutuhan / terpasang dengan status tidak OK. Tulangan transversal (sengkang, $A_t$) diplot sebagai $A\/s$ per batang (mm²/mm) agar kombinasi dengan spasi berbeda sebanding. Label: $n$D–s untuk sengkang ($n$ kaki per web), 2D–s untuk bundle 2 batang.
 
 {% for zone, svg in spag_zone.items() %}
 #figure(image(bytes("{{ svg }}"), format: "svg", width: 100%), caption: [Spaghetti: {{ t(zone_labels[zone]) }}])
@@ -84,7 +84,7 @@ Tahanan dihitung dengan {{ cap_basis }}. Di tiap station digambar kombinasi pene
 {% if ratio_cap %}
 === Rasio Gaya terhadap Tahanan Terfaktor
 
-Setiap kombinasi beban dibagi tahanan terfaktornya sendiri ({{ cap_basis }}); garis tipis per kombinasi, garis hitam rasio maksimum, garis putus-putus batas 1,0. Segitiga ungu: run dengan rasio $> 1$; segitiga kosong: di atas batas sumbu (termasuk tahanan nol). Torsi dengan $T_u <= 0.25 phi T_"cr"$ boleh diabaikan dan diberi rasio 0. Rasio hanya membandingkan gaya dengan tahanan; pemeriksaan lain (tulangan longitudinal, tulangan minimum, detail) tidak tercakup.
+Setiap kombinasi beban dibagi tahanan terfaktornya sendiri ({{ cap_basis }}); garis tipis biru per kombinasi, garis biru tua rasio maksimum, garis merah batas 1,0. Lingkaran ungu: run dengan rasio $> 1$; lingkaran kosong: di atas batas sumbu (termasuk tahanan nol). Torsi dengan $T_u <= 0.25 phi T_"cr"$ boleh diabaikan dan diberi rasio 0. Rasio hanya membandingkan gaya dengan tahanan; pemeriksaan lain (tulangan longitudinal, tulangan minimum, detail) tidak tercakup.
 
 {% for k, svg in ratio_cap.items() %}
 #figure(image(bytes("{{ svg }}"), format: "svg", width: 100%), caption: [Rasio {{ {"M": "momen", "V": "geser", "T": "torsi"}[k] }}])
@@ -94,7 +94,7 @@ Setiap kombinasi beban dibagi tahanan terfaktornya sendiri ({{ cap_basis }}); ga
 {% if spag_cap %}
 === Spaghetti Gaya Terfaktor
 
-Garis tipis: gaya terfaktor setiap kombinasi beban sepanjang station ($M_u$ bertanda; $|V_u|$, $|T_u|$). Garis hitam tegas: tahanan terfaktor kombinasi penentu (rasio terbesar) dengan {{ cap_basis }}; untuk momen digambar terpisah untuk momen positif dan negatif, terputus di station tanpa momen bertanda tersebut. Tahanan berbeda antar kombinasi walau tulangannya sama ($phi M_n$ bergantung $N_u$; $phi T_n$ memakai sisa kapasitas kaki sengkang setelah geser kombinasi tersebut; pada basis desain tulangan tiap kombinasi juga berbeda), sehingga rentangnya digambar sebagai pita abu-abu dan garis tipis di atas garis hitam belum tentu gagal. Segitiga ungu: setiap run dengan gaya melampaui tahanan kombinasinya sendiri. Torsi: garis putus-putus $0.25 phi T_"cr"$.
+Garis tipis biru: gaya terfaktor setiap kombinasi beban sepanjang station ($M_u$ bertanda, sumbu momen dibalik: momen negatif di atas; $|V_u|$, $|T_u|$). Garis merah tegas / putus-putus: tahanan terfaktor maksimum / minimum antar kombinasi; garis hitam: tahanan kombinasi penentu (rasio terbesar) dengan {{ cap_basis }}; untuk momen digambar terpisah untuk momen positif dan negatif, terputus di station tanpa momen bertanda tersebut. Tahanan berbeda antar kombinasi walau tulangannya sama ($phi M_n$ bergantung $N_u$; $phi T_n$ memakai sisa kapasitas kaki sengkang setelah geser kombinasi tersebut; pada basis desain tulangan tiap kombinasi juga berbeda), sehingga garis tipis di atas garis hitam belum tentu gagal. Lingkaran ungu: setiap run dengan gaya melampaui tahanan kombinasinya sendiri; silang hitam: tahanan kombinasi tersebut. Torsi: garis hijau titik-titik $0.25 phi T_"cr"$.
 
 {% for k, svg in spag_cap.items() %}
 #figure(image(bytes("{{ svg }}"), format: "svg", width: 100%), caption: [Spaghetti {{ {"M": "momen", "V": "geser", "T": "torsi"}[k] }}])

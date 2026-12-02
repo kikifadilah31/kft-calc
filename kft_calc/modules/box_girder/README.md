@@ -198,25 +198,33 @@ di station 50, delapan kombinasi biasa (K1–K8) dan dua kombinasi gempa (E1X de
 E1Y dengan torsi besar) yang terpusat di pilar, prosedur geser/torsi segmental. Gambar dibuat ulang
 dengan `uv run python docs/box_girder/buat_gambar.py`.
 
+Gaya grafik (hanya tampilan, bukan perhitungan) mengikuti repo
+[box_girder_section_capacity](https://github.com/kikifadilah31/box_girder_section_capacity):
+gaya/kebutuhan tiap kombinasi garis biru tipis transparan, tahanan/tulangan terpasang merah,
+grid mayor dan minor putus-putus dengan tick mayor/minor, section kritis = lingkaran ungu (gaya)
+dan silang hitam (tahanan kombinasi yang sama), dan sumbu momen dibalik (momen negatif di atas).
+
 ### Diagram per bagian tulangan
 
 ![Diagram kebutuhan dan penulangan sengkang web per station](../../../docs/box_girder/img/diagram_bagian_sengkang.svg)
 
-- Panel atas: garis merah = kebutuhan envelope per station, garis hijau = luas terpasang.
+- Panel atas: garis biru tua = kebutuhan envelope per station, garis merah = luas terpasang.
 - Panel bawah: diameter hasil (mode spasi) atau spasi hasil (mode diameter), dengan label batang.
 - Label sengkang `nDxx`: n kaki per web, misalnya `2D32`, `4D32`. Bundle dua batang ditulis `2D25` dan
   digambar dua lingkaran berdempet.
 - Belah ketupat oranye dengan pita latar: `V_n,maks` terlampaui (di contoh: sekitar pilar). Catatan di
   pojok mengingatkan bahwa menambah kaki tidak menolong; penampang harus diperbesar.
-- Segitiga ungu: status tidak OK. Titik abu-abu kosong: tulangan bagian itu tidak perlu di station tersebut.
+- Lingkaran ungu: status tidak OK (silang hitam = luas terpasang di station itu). Titik abu-abu kosong:
+  tulangan bagian itu tidak perlu di station tersebut.
 
 ![Spaghetti kebutuhan sengkang web per kombinasi](../../../docs/box_girder/img/spaghetti_bagian_sengkang.png)
 
 Pilihan **Spaghetti** pada diagram per bagian:
 
 - Garis tipis: kebutuhan tiap kombinasi (biru; oranye = kombinasi berawalan `E`/gempa).
-- Garis hijau tegas: tulangan terpasang (envelope), dengan label penulangan di tiap perubahan.
-- Garis merah putus-putus: envelope kebutuhan (maksimum semua kombinasi).
+- Garis merah tegas: tulangan terpasang (envelope), dengan label penulangan di tiap perubahan.
+- Garis biru tua: envelope kebutuhan (maksimum semua kombinasi).
+- Lingkaran ungu / silang hitam: kebutuhan / terpasang di station dengan status tidak OK.
 - Tulangan transversal diplot sebagai A/s (mm²/mm) agar kombinasi dengan spasi berbeda bisa dibandingkan.
 - Station tanpa kebutuhan bernilai nol, sehingga garis tidak menyambung melompati celah.
 
@@ -228,7 +236,7 @@ Dasar tahanan dipilih: **hasil desain per kombinasi** atau **tulangan envelope t
 | Jenis | Isi | Kegunaan |
 |---|---|---|
 | Kombinasi penentu per station | gaya dan tahanan dari kombinasi dengan rasio terbesar | ringkas, satu titik per station |
-| Spaghetti | gaya semua kombinasi, tahanan kombinasi penentu, pita rentang tahanan | melihat sebaran gaya |
+| Spaghetti | gaya semua kombinasi, tahanan maksimum/minimum antar kombinasi dan kombinasi penentu | melihat sebaran gaya |
 | **Rasio gaya/tahanan** | setiap kombinasi dibagi tahanannya sendiri, batas 1,0 | **membaca status tiap kombinasi** |
 
 #### Kombinasi penentu per station
@@ -237,33 +245,38 @@ Dasar tahanan dipilih: **hasil desain per kombinasi** atau **tulangan envelope t
 
 - Di tiap station hanya digambar **satu** kombinasi: yang rasio gaya/tahanannya terbesar.
 - Di station 50, kombinasi penentunya E1X: geser besar memakai sebagian besar kaki sengkang sehingga
-  φT_n tinggal ±10.500 kN·m, lebih kecil dari T_u = 23.750 kN·m (segitiga ungu). Di station sebelahnya penentunya kombinasi lain dengan
-  φT_n jauh lebih tinggi, sehingga garis hijau tampak melonjak naik-turun.
-- Torsi di bawah garis putus-putus 0,25 φT_cr boleh diabaikan dan tidak ditandai.
+  φT_n tinggal ±10.500 kN·m (silang hitam), lebih kecil dari T_u = 23.750 kN·m (lingkaran ungu). Di
+  station sebelahnya penentunya kombinasi lain dengan φT_n jauh lebih tinggi, sehingga garis merah
+  tampak melonjak naik-turun.
+- Torsi di bawah garis hijau titik-titik 0,25 φT_cr boleh diabaikan dan tidak ditandai.
 
 #### Spaghetti
 
-![Spaghetti torsi: T_u semua kombinasi dan pita rentang phi T_n](../../../docs/box_girder/img/spaghetti_torsi.png)
+![Spaghetti torsi: T_u semua kombinasi, phi T_n maksimum/minimum dan kombinasi penentu](../../../docs/box_girder/img/spaghetti_torsi.png)
 
-- Garis tipis: gaya tiap kombinasi (oranye = gempa).
+- Garis tipis: gaya tiap kombinasi (biru; oranye = gempa).
+- Garis merah tegas / putus-putus: tahanan **maksimum / minimum** antar kombinasi di station itu.
 - Garis hitam: tahanan **kombinasi penentu** (rasio terbesar), bukan tahanan untuk semua kombinasi.
-- Pita abu-abu: **rentang tahanan** antar kombinasi di station itu (minimum sampai maksimum).
-- Segitiga ungu: setiap run yang gayanya melebihi **tahanannya sendiri**.
+- Lingkaran ungu: setiap run yang gayanya melebihi **tahanannya sendiri**; silang hitam: tahanan
+  kombinasi itu.
 - Garis tipis di atas garis hitam **belum tentu gagal**. Di contoh, station 50:
 
   | Kombinasi | V_u (kN) | T_u (kN·m) | φT_n (kN·m) | Status |
   |---|---|---|---|---|
-  | E1Y | 17.938 | 37.600 | 37.838 (puncak pita) | OK, walau jauh di atas garis hitam |
-  | E1X | 28.938 | 23.750 | 10.480 (garis hitam) | tidak OK (segitiga ungu) |
+  | E1Y | 17.938 | 37.600 | 37.838 (garis merah tegas) | OK, walau jauh di atas garis hitam |
+  | E1X | 28.938 | 23.750 | 10.480 (garis hitam) | tidak OK (lingkaran ungu) |
 
   Geser E1Y lebih kecil sehingga sisa kaki sengkangnya lebih banyak; yang gagal justru E1X dengan
   T_u yang lebih kecil.
-- Momen digambar terpisah untuk momen positif dan negatif.
+- Momen digambar terpisah untuk momen positif dan negatif, dengan sumbu dibalik: momen negatif
+  (tumpuan) di atas, momen positif (lapangan) di bawah.
 
-Mengapa garis hitam tidak memakai tahanan maksimum atau minimum (model sintetis, torsi, tulangan
-terpasang):
+![Spaghetti momen: M_u semua kombinasi, sumbu momen dibalik](../../../docs/box_girder/img/spaghetti_momen.png)
 
-| Garis hitam | Dampak |
+Mengapa status dibaca dari garis hitam dan penanda, bukan dari garis merah maksimum atau minimum
+(model sintetis, torsi, tulangan terpasang):
+
+| Dibandingkan dengan | Dampak |
 |---|---|
 | Maksimum | 2 dari 2 run yang gagal tampak aman, karena maksimum milik kombinasi dengan geser lebih kecil |
 | Minimum | 50 run yang OK tampak gagal (alarm palsu) |
@@ -277,8 +290,8 @@ terpasang):
 
 - Setiap kombinasi dibagi tahanannya sendiri: di atas garis merah 1,0 tidak OK, di bawahnya aman
   terhadap gaya tersebut. Inilah cara yang disarankan untuk membaca status.
-- Garis hitam: rasio maksimum per station. Segitiga ungu: rasio > 1. Segitiga kosong: di atas batas
-  sumbu (maksimal 3), termasuk tahanan = 0.
+- Garis biru tua: rasio maksimum per station. Lingkaran ungu: rasio > 1. Lingkaran kosong: di atas
+  batas sumbu (maksimal 3), termasuk tahanan = 0.
 - Torsi yang boleh diabaikan (T_u ≤ 0,25 φT_cr) diberi rasio 0, sehingga di contoh garis torsi
   turun ke nol di sebagian besar bentang.
 - Contoh torsi (terpasang): hanya E1X di station 50 yang melewati 1,0 (rasio 2,27); E1Y di station
@@ -365,7 +378,7 @@ sekitar 35 MB dan butuh ±40 detik.
 
 - Envelope tulangan diambil per bagian secara terpisah; tata letak gabungan dicek pada verifikasi
   terpasang (pemeriksaan tata letak resume tidak termasuk).
-- Tahanan di plot berbeda antar kombinasi; baca status dari segitiga atau plot rasio
+- Tahanan di plot berbeda antar kombinasi; baca status dari lingkaran ungu atau plot rasio
   (lihat [Membaca plot](#membaca-plot)).
 - Plot rasio tidak mencakup pemeriksaan 5.7.3.5, tulangan minimum, dan tata letak.
 - Waktu proses untuk sekitar 7.600 run: batch ±25–30 detik, verifikasi terpasang ±8 detik,

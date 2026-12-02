@@ -455,9 +455,18 @@ def test_spaghetti_marks_every_failing_run(monkeypatch):
     ax = captured["fig"].axes[0]
     from matplotlib.collections import PathCollection
 
-    marks = sorted(tuple(p) for c in ax.collections
-                   if isinstance(c, PathCollection) for p in c.get_offsets().tolist())
-    assert marks == [(0.0, 36.0), (0.0, 60.0)]
+    def marks(label):
+        return sorted(tuple(p) for c in ax.collections
+                      if isinstance(c, PathCollection) and c.get_label() == label
+                      for p in c.get_offsets().tolist())
+
+    # lingkaran ungu di gaya, silang hitam di tahanan kombinasi yang sama
+    assert marks("_kritis_gaya") == [(0.0, 36.0), (0.0, 60.0)]
+    assert marks("_kritis_tahanan") == [(0.0, 30.0), (0.0, 40.0)]
+    # tahanan maks/min antar kombinasi (merah) dan kombinasi penentu (hitam)
+    reds = [ln for ln in ax.lines if ln.get_color() == bs.C_CAP]
+    assert len(reds) == 2 and reds[1].get_linestyle() == "--"
+    assert reds[0].get_ydata()[0] == 100.0 and reds[1].get_ydata()[0] == 30.0
     bs.plt.close(captured["fig"])
 
 
@@ -546,3 +555,29 @@ def test_section_force_table_and_samples(data):
 
     xl = pd.ExcelFile(io.BytesIO(to_excel(res)))
     assert "Gaya penentu" in xl.sheet_names
+
+
+def test_moment_spaghetti_inverted_axis(monkeypatch):
+    """Gaya grafik referensi: sumbu momen dibalik (momen negatif di atas)."""
+    import pandas as pd
+
+    from kft_calc.modules.box_girder import batch_spaghetti as bs
+
+    runs = pd.DataFrame({
+        "station": [0.0, 0.0, 5.0, 5.0], "load": ["K1", "K2", "K1", "K2"],
+        "M_u": [-500.0, 300.0, -200.0, 400.0],
+        "phi_M_n": [-900.0, 800.0, -900.0, 800.0], "N_u": 0.0,
+    })
+    captured = {}
+    monkeypatch.setattr(bs, "_to_svg", lambda fig: captured.setdefault("f", fig) and "")
+    bs.fig_spaghetti(runs, "M")
+    ax = captured["f"].axes[0]
+    lo, hi = ax.get_ylim()
+    assert lo > hi  # dibalik
+    assert ax.xaxis.get_minor_locator().__class__.__name__ == "AutoMinorLocator"
+    bs.plt.close(captured["f"])
+    captured.clear()
+    bs.fig_spaghetti(runs.assign(V_u=100.0, phi_V_n=200.0), "V")
+    lo, hi = captured["f"].axes[0].get_ylim()
+    assert lo < hi
+    bs.plt.close(captured["f"])

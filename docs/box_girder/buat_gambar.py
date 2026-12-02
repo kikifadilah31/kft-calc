@@ -144,6 +144,8 @@ def main() -> None:
     save_png("spaghetti_bagian_sengkang.png", lambda: bs.fig_zone_spaghetti(
         res.detail, res.envelope, "stirrup", stations))
     save_svg("penentu_torsi.svg", build_capacity_figures(res.installed)["T"])
+    save_png("spaghetti_momen.png",
+             lambda: bs.fig_spaghetti(res.installed, "M", "installed"))
     save_png("spaghetti_torsi.png",
              lambda: bs.fig_spaghetti(res.installed, "T", "installed"))
     save_png("rasio_torsi.png", lambda: bs.fig_ratio(res.installed, "T", "installed"))

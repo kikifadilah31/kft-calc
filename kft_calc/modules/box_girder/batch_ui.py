@@ -254,8 +254,9 @@ def _show_results(st, res, forces, fcpe) -> None:
         figs = _cached(res, "zone_spag", lambda: build_zone_spaghetti(
             res.detail, res.envelope, [s.station for s in res.sections]))
         st.caption("Garis tipis: kebutuhan tiap kombinasi (oranye = kombinasi E / "
-                   "gempa). Hijau tegas: terpasang; merah putus-putus: envelope "
-                   "kebutuhan. Transversal diplot sebagai A/s (mm²/mm).")
+                   "gempa). Merah tegas: terpasang; biru tua: envelope "
+                   "kebutuhan; lingkaran ungu / silang hitam: kebutuhan / "
+                   "terpasang tidak OK. Transversal diplot sebagai A/s (mm²/mm).")
     else:
         figs = build_batch_figures(res.envelope, mode,
                                    [s.station for s in res.sections])
@@ -310,19 +311,20 @@ def _show_results(st, res, forces, fcpe) -> None:
                        "1.0 tidak OK, di bawahnya aman terhadap gaya tersebut "
                        "(pemeriksaan lain, mis. tulangan longitudinal atau minimum, "
                        "tidak termasuk). Torsi di bawah 0.25 phi T_cr boleh "
-                       "diabaikan (rasio 0). Segitiga kosong: di atas skala, "
+                       "diabaikan (rasio 0). Lingkaran kosong: di atas skala, "
                        "termasuk tahanan = 0.")
         elif cap_kind == "spaghetti":
             cap = _cached(res, f"cap_spag_{basis}",
                           lambda: build_spaghetti_figures(runs, basis))
-            st.caption("Garis tipis: gaya tiap kombinasi (oranye = kombinasi E / "
-                       "gempa). Garis hitam: tahanan kombinasi penentu; pita "
-                       "abu-abu: rentang tahanan antar kombinasi (phi M_n "
-                       "bergantung N_u, phi T_n memakai sisa kaki sengkang "
-                       "setelah geser kombinasi itu), jadi garis tipis di atas "
-                       "garis hitam belum tentu gagal. Segitiga ungu: setiap "
-                       "kombinasi yang gayanya > tahanannya sendiri. Momen "
-                       "dipisah positif/negatif.")
+            st.caption("Garis tipis biru: gaya tiap kombinasi (oranye = kombinasi "
+                       "E / gempa). Merah tegas / putus-putus: tahanan maksimum / "
+                       "minimum antar kombinasi (phi M_n bergantung N_u, phi T_n "
+                       "memakai sisa kaki sengkang setelah geser kombinasi itu); "
+                       "hitam: tahanan kombinasi penentu, jadi garis tipis di "
+                       "atas garis hitam belum tentu gagal. Lingkaran ungu: "
+                       "setiap kombinasi yang gayanya > tahanannya sendiri, "
+                       "silang hitam: tahanannya. Momen dipisah positif/negatif, "
+                       "sumbu dibalik (momen negatif di atas).")
         else:
             st.caption("Tiap station: kombinasi penentu (rasio gaya/tahanan "
                        "terbesar). Torsi di bawah 0.25 phi T_cr boleh diabaikan "
