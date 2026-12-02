@@ -327,8 +327,9 @@ def _show_results(st, res, forces, fcpe) -> None:
                        "sumbu dibalik (momen negatif di atas).")
         else:
             st.caption("Tiap station: kombinasi penentu (rasio gaya/tahanan "
-                       "terbesar). Torsi di bawah 0.25 phi T_cr boleh diabaikan "
-                       "dan tidak ditandai.")
+                       "terbesar); momen positif dan negatif dicari terpisah "
+                       "(dua garis, sumbu dibalik). Torsi di bawah 0.25 phi T_cr "
+                       "boleh diabaikan dan tidak ditandai.")
             cap = build_capacity_figures(runs)
         if cap:
             for tab, svg in zip(st.tabs(["Momen", "Geser", "Torsi"]), cap.values()):

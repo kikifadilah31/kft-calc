@@ -112,7 +112,10 @@ def _combo_legend(ax, counts: dict[str, int], extra: list) -> None:
     if counts.get(C_LINE_E):
         handles.append(plt.Line2D([], [], color=C_LINE_E, lw=1.0, alpha=0.6,
                                   label=f"kombinasi E / gempa ({counts[C_LINE_E]})"))
-    ax.legend(handles=handles, loc="best", fontsize=8.5)
+    # Di bawah sumbu: legenda di dalam plot bisa menutupi titik dekat batas
+    # (mis. rasio ~1.0 di ujung station) pada data dengan banyak kombinasi.
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12),
+              ncol=min(len(handles), 3), fontsize=8.5)
 
 
 def _finish(ax, ylabel: str, invert: bool = False) -> None:

@@ -75,7 +75,7 @@ Garis tipis: kebutuhan tiap kombinasi beban (biru; oranye = kombinasi berawalan 
 {% if cap_figs %}
 == Gaya Terfaktor dan Tahanan Terfaktor
 
-Tahanan dihitung dengan {{ cap_basis }}. Di tiap station digambar kombinasi penentu (rasio gaya/tahanan terbesar di antara section I/J dan semua kombinasi), sehingga gaya dan tahanannya berasal dari kombinasi yang sama. $phi V_n$ untuk seluruh box ($n$ × per web pada prosedur umum). $phi T_n = phi 2 A_o (A_t\/s) f_y cot theta lambda_"duct"$ (5.7.3.6.2-1; segmental 5.12.5.3.8d-2 dengan $theta$ = 45°) memakai $A_t\/s$ = kaki sengkang terpasang dikurangi kebutuhan geser per kaki, dibatasi $A_t$ pelat atas/bawah; bila $T_u <= 0.25 phi T_"cr"$ torsi boleh diabaikan (5.7.2.1) dan titik tidak ditandai.
+Tahanan dihitung dengan {{ cap_basis }}. Di tiap station digambar kombinasi penentu (rasio gaya/tahanan terbesar di antara section I/J dan semua kombinasi), sehingga gaya dan tahanannya berasal dari kombinasi yang sama. Untuk momen, kombinasi penentu dicari terpisah untuk momen positif dan negatif (dua garis; sumbu dibalik, momen negatif di atas) karena satu station bisa memuat keduanya dari kombinasi berbeda. $phi V_n$ untuk seluruh box ($n$ × per web pada prosedur umum). $phi T_n = phi 2 A_o (A_t\/s) f_y cot theta lambda_"duct"$ (5.7.3.6.2-1; segmental 5.12.5.3.8d-2 dengan $theta$ = 45°) memakai $A_t\/s$ = kaki sengkang terpasang dikurangi kebutuhan geser per kaki, dibatasi $A_t$ pelat atas/bawah; bila $T_u <= 0.25 phi T_"cr"$ torsi boleh diabaikan (5.7.2.1) dan titik tidak ditandai.
 
 {% for k, svg in cap_figs.items() %}
 #figure(image(bytes("{{ svg }}"), format: "svg", width: 100%), caption: [{{ {"M": "Momen", "V": "Geser", "T": "Torsi"}[k] }}: gaya terfaktor vs tahanan terfaktor])

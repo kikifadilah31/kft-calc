@@ -235,7 +235,7 @@ Dasar tahanan dipilih: **hasil desain per kombinasi** atau **tulangan envelope t
 
 | Jenis | Isi | Kegunaan |
 |---|---|---|
-| Kombinasi penentu per station | gaya dan tahanan dari kombinasi dengan rasio terbesar | ringkas, satu titik per station |
+| Kombinasi penentu per station | gaya dan tahanan dari kombinasi dengan rasio terbesar (momen: per tanda) | ringkas, satu titik per station (momen: satu per tanda) |
 | Spaghetti | gaya semua kombinasi, tahanan maksimum/minimum antar kombinasi dan kombinasi penentu | melihat sebaran gaya |
 | **Rasio gaya/tahanan** | setiap kombinasi dibagi tahanannya sendiri, batas 1,0 | **membaca status tiap kombinasi** |
 
@@ -243,7 +243,11 @@ Dasar tahanan dipilih: **hasil desain per kombinasi** atau **tulangan envelope t
 
 ![Torsi: T_u dan phi T_n kombinasi penentu, tulangan terpasang](../../../docs/box_girder/img/penentu_torsi.svg)
 
-- Di tiap station hanya digambar **satu** kombinasi: yang rasio gaya/tahanannya terbesar.
+- Di tiap station hanya digambar **satu** kombinasi: yang rasio gaya/tahanannya terbesar. Untuk momen,
+  kombinasi penentu dicari **terpisah untuk momen positif dan negatif**, karena di dekat titik balik
+  satu station bisa memuat keduanya dari kombinasi berbeda. Bila hanya diambil satu, tanda dengan
+  rasio lebih kecil hilang dari plot walau gayanya besar (data proyek, station 21,5: M_u+ 134.305 kN·m
+  rasio 0,69 tertutup oleh M_u− 55.046 kN·m rasio 0,85).
 - Di station 50, kombinasi penentunya E1X: geser besar memakai sebagian besar kaki sengkang sehingga
   φT_n tinggal ±10.500 kN·m (silang hitam), lebih kecil dari T_u = 23.750 kN·m (lingkaran ungu). Di
   station sebelahnya penentunya kombinasi lain dengan φT_n jauh lebih tinggi, sehingga garis merah

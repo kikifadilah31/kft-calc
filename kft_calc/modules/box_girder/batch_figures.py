@@ -272,7 +272,7 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
         for tick, tl in sorted(ticks):
             s.line(left, Y2(tick), left + pw, Y2(tick), C_GRID, 0.8, dash="5 3")
             s.line(left - 7, Y2(tick), left, Y2(tick), C_AXIS, 1.4)
-            if last_y is None or last_y - Y2(tick) >= 8:  # lewati label rapat
+            if last_y is None or last_y - Y2(tick) >= 11:  # lewati label rapat
                 s.text(left - 9, Y2(tick) + 4, tl, "end", 9, INK)
                 last_y = Y2(tick)
         for a, b in pairs:  # terputus bila salah satu tidak butuh tulangan
@@ -393,9 +393,21 @@ def capacity_by_station(runs: pd.DataFrame, kind: str) -> pd.DataFrame:
 
 
 def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
-    """Plot gaya terfaktor vs tahanan terfaktor sepanjang stationing."""
+    """Plot gaya terfaktor vs tahanan terfaktor sepanjang stationing.
+
+    Momen: kombinasi penentu dicari terpisah untuk momen positif dan negatif
+    (dua garis), karena satu station bisa memuat keduanya dari kombinasi
+    berbeda; satu kombinasi penentu per station akan menyembunyikan salah
+    satu tanda. Garis terputus di station tanpa momen bertanda tersebut.
+    """
     title, dk, ck, unit = CAP_KINDS[kind]
-    data = capacity_by_station(runs, kind)
+    if kind == "M" and dk in runs:
+        groups = [capacity_by_station(runs[runs[dk] > 0], kind),
+                  capacity_by_station(runs[runs[dk] < 0], kind)]
+        groups = [g for g in groups if not g.empty]
+    else:
+        groups = [capacity_by_station(runs, kind)]
+    data = pd.concat(groups) if groups else pd.DataFrame()
     left, right, top, h = 78.0, 20.0, 48.0, 230.0
     height = top + h + 50
     s = _Svg(width, height)
@@ -442,8 +454,15 @@ def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
         s.line(left, Y(0.0), left + pw, Y(0.0), C_AXIS, 0.6)
     s.text(16, top + h / 2, f"({unit})", "middle", 9.5, INK, rotate=-90)
 
-    rows = list(data.itertuples())
-    pairs = list(zip(rows, rows[1:]))
+    # Pasangan titik berurutan per kelompok tanda; tidak menyambung bila ada
+    # station yang dihitung di antaranya (tanda momen itu tidak ada di sana).
+    order = {st_: i for i, st_ in enumerate(sorted(runs.station.unique()))}
+    rows, pairs = [], []
+    for g in groups:
+        gr = list(g.sort_values("station").itertuples())
+        rows += gr
+        pairs += [(a, b) for a, b in zip(gr, gr[1:])
+                  if order[b.station] - order[a.station] == 1]
     if kind == "T":  # ambang torsi 0.25 phi T_cr
         for a, b in pairs:
             s.line(X(a.station), Y(a.T_lim), X(b.station), Y(b.T_lim), C_LIM, 1.4,
@@ -473,6 +492,8 @@ def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
     cap_lab = {"M": "φM_n", "V": "φV_n", "T": "φT_n"}[kind]
     s.line(lx, ly, lx + 18, ly, C_REQ, 1.5)
     s.text(lx + 22, ly + 3, f"{dem_lab} (kombinasi penentu)", "start", 8, C_REQ)
+    if kind == "M":
+        s.text(left + pw - 4, ly + 3, "M_u+ dan M_u− dicari terpisah", "end", 8, INK)
     s.line(lx + 175, ly, lx + 193, ly, C_PROV, 2.0)
     s.text(lx + 197, ly + 3, cap_lab, "start", 8, C_PROV)
     _bad_marker(s, lx + 250, ly)

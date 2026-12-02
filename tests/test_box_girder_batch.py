@@ -581,3 +581,26 @@ def test_moment_spaghetti_inverted_axis(monkeypatch):
     lo, hi = captured["f"].axes[0].get_ylim()
     assert lo < hi
     bs.plt.close(captured["f"])
+
+
+def test_capacity_plot_moment_both_signs():
+    """Station dengan momen positif dan negatif: kedua kombinasi penentu
+    digambar (bukan hanya yang rasionya terbesar), garis terputus di station
+    tanpa momen bertanda itu."""
+    import re
+
+    import pandas as pd
+
+    from kft_calc.modules.box_girder.batch_figures import fig_capacity
+
+    runs = pd.DataFrame({
+        "station": [0.0, 0.0, 5.0, 5.0, 10.0],
+        "load": ["K1", "E1", "K1", "E1", "K1"],
+        # Sta 0/5: M+ (rasio 0.5) dan M- (rasio 0.9); Sta 10: hanya M-
+        "M_u": [500.0, -450.0, 600.0, -400.0, -300.0],
+        "phi_M_n": [1000.0, -500.0, 1000.0, -500.0, -500.0],
+    })
+    svg = fig_capacity(runs, "M")
+    # titik gaya (r=2) di kelima pasangan station-tanda: 2 + 2 + 1
+    assert len(re.findall(r"<circle[^>]*r='2.0' fill='#000080'", svg)) == 5
+    assert "dicari terpisah" in svg
