@@ -83,13 +83,13 @@ class BatchSettings(BaseModel):
     segment_type: SegmentType = SegmentType.NON_SEGMENTAL
     shear_procedure: ShearProcedure = ShearProcedure.GENERAL
     bar_mode: BarMode = BarMode.SPACING
-    s_slab_bar: float = Field(default=150.0, gt=0)
+    s_slab_bar: float = Field(default=100.0, gt=0)
     D_slab_bar: float = Field(default=32.0, gt=0)
-    s_web_bar: float = Field(default=200.0, gt=0, le=450)
+    s_web_bar: float = Field(default=100.0, gt=0, le=450)
     D_web_bar: float = Field(default=22.0, gt=0)
-    s: float = Field(default=150.0, gt=0, description="Spasi sengkang")
+    s: float = Field(default=100.0, gt=0, description="Spasi sengkang")
     d_stirrup: float = Field(default=19.0, gt=0)
-    s_at: float = Field(default=150.0, gt=0)
+    s_at: float = Field(default=100.0, gt=0)
     D_at: float = Field(default=16.0, gt=0)
     d_s_offset: float = Field(
         default=100.0, gt=0,

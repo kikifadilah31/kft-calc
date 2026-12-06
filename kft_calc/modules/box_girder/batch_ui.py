@@ -31,12 +31,16 @@ from kft_calc.modules.box_girder.batch_output import (
     CRITERIA,
     RATIO_CAP,
     critical_cases,
-    default_header,
     reports_zip,
     sample_cases,
     section_force_table,
     summary_pdf,
     to_excel,
+)
+from kft_calc.modules.box_girder.batch_sheets import (
+    SHEET_DEFAULTS,
+    sheet_header,
+    sheets_pdf,
 )
 from kft_calc.modules.box_girder.batch_spaghetti import (
     build_ratio_figures,
@@ -129,10 +133,10 @@ def _settings_form(st) -> BatchSettings:
         cols = st.columns(4)
         bars = {}
         for col, (ks, kd, lab, s0, d0) in zip(cols, (
-            ("s_slab_bar", "D_slab_bar", "Pelat", 150.0, 32.0),
-            ("s_web_bar", "D_web_bar", "Web A_l", 200.0, 22.0),
-            ("s", "d_stirrup", "Sengkang", 150.0, 19.0),
-            ("s_at", "D_at", "A_t pelat", 150.0, 16.0),
+            ("s_slab_bar", "D_slab_bar", "Pelat", 100.0, 32.0),
+            ("s_web_bar", "D_web_bar", "Web A_l", 100.0, 22.0),
+            ("s", "d_stirrup", "Sengkang", 100.0, 19.0),
+            ("s_at", "D_at", "A_t pelat", 100.0, 16.0),
         )):
             if mode == BarMode.SPACING:
                 bars[ks] = col.number_input(
@@ -211,12 +215,50 @@ def render(st) -> None:
         st.session_state[KEY] = {"res": res, "forces": forces, "fcpe": fcpe}
         _CACHE.clear()
         st.session_state.pop("b_full_xlsx", None)
+        st.session_state.pop("b_sheets_pdf", None)
 
     data = st.session_state.get(KEY)
     if not data:
         return
     res = data["res"]
     _show_results(st, res, data["forces"], data["fcpe"])
+
+
+def _header_form(st) -> dict:
+    """Isian kop lembar gambar dan header PDF (tidak ikut disimpan ke .json)."""
+    d = sheet_header()
+    with st.expander("Kop lembar gambar dan laporan"):
+        c1, c2, c3, c4 = st.columns(4)
+        out = {
+            "project": c1.text_input("Proyek", d["project"], key="b_sh_project",
+                                     help=HELP["sh_project"]),
+            "client": c2.text_input("Klien", d["client"], key="b_sh_client",
+                                    help=HELP["sh_client"]),
+            "project_number": c3.text_input("No. proyek", d["project_number"],
+                                            key="b_sh_project_number",
+                                            help=HELP["sh_project_number"]),
+            "job": c4.text_input("No. pekerjaan", d["job"], key="b_sh_job",
+                                 help=HELP["sh_job"]),
+            "drawing_prefix": c1.text_input(
+                "Prefiks no. gambar", SHEET_DEFAULTS["drawing_prefix"],
+                key="b_sh_prefix", help=HELP["sh_prefix"]),
+            "revision": c2.text_input("Revisi", SHEET_DEFAULTS["revision"],
+                                      key="b_sh_revision", help=HELP["sh_revision"]),
+            "version": c3.text_input("Versi dokumen", d["version"],
+                                     key="b_sh_version", help=HELP["sh_version"]),
+            "date": c4.text_input("Tanggal", d["date"], key="b_sh_date",
+                                  help=HELP["sh_date"]),
+            "engineer": c1.text_input("Dibuat", d["engineer"], key="b_sh_engineer",
+                                      help=HELP["sh_engineer"]),
+            "checked_by": c2.text_input("Diperiksa", d["checked_by"],
+                                        key="b_sh_checked", help=HELP["sh_checked"]),
+            "reviewer": c3.text_input("Disetujui", d["reviewer"],
+                                      key="b_sh_reviewer", help=HELP["sh_reviewer"]),
+        }
+        out["status_text"] = st.text_input(
+            "Status (opsional, teks merah di kop)", SHEET_DEFAULTS["status_text"],
+            key="b_sh_status", help=HELP["sh_status"])
+    return sheet_header(**out)
 
 
 def _show_results(st, res, forces, fcpe) -> None:
@@ -338,7 +380,7 @@ def _show_results(st, res, forces, fcpe) -> None:
 
     st.divider()
     st.subheader("📥 Unduh")
-    header = default_header()
+    header = _header_form(st)
     c1, c2 = st.columns(2)
     c1.download_button("⬇️ Excel (envelope, ringkasan, detail)", to_excel(res),
                        file_name=f"box_girder_batch_{mode}.xlsx",
@@ -351,6 +393,23 @@ def _show_results(st, res, forces, fcpe) -> None:
                            mime="application/pdf", use_container_width=True)
     except Exception as e:  # noqa: BLE001
         c2.error(f"Gagal membuat PDF ringkasan: {e}")
+
+    st.markdown("**Lembar gambar (A4 landscape, kop gambar teknik)**")
+    if st.button("Siapkan PDF lembar gambar", help=HELP["sh_make"]):
+        with st.spinner("Menyusun lembar gambar..."):
+            try:
+                st.session_state["b_sheets_pdf"] = (
+                    basis, sheets_pdf(res, header, basis=basis))
+            except Exception as e:  # noqa: BLE001
+                st.error(f"Gagal membuat lembar gambar: {e}")
+    ready = st.session_state.get("b_sheets_pdf")
+    if ready:
+        if ready[0] != basis:
+            st.caption("Lembar disiapkan dengan dasar tahanan lain; siapkan ulang "
+                       "bila perlu.")
+        st.download_button("⬇️ PDF lembar gambar", ready[1],
+                           file_name=f"box_girder_batch_{mode}_lembar.pdf",
+                           mime="application/pdf")
 
     st.markdown("**Output lengkap (semua input dan hasil antara per kombinasi)**")
     st.caption("Satu sheet per kategori (Input, Penampang, Lentur, Geser, Torsi, "

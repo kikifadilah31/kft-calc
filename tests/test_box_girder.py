@@ -1384,3 +1384,40 @@ def test_every_ui_input_has_help(page):
     assert widgets
     missing = [w.label for w in widgets if not (w.help or "").strip()]
     assert not missing, f"Input tanpa help: {missing}"
+
+
+class TestMinSpacingExact:
+    """Spasi minimum longitudinal 5.10.3.1.2 / 5.10.3.1.5 tanpa pembulatan."""
+
+    def test_values(self):
+        from kft_calc.modules.box_girder.core import _s_min_long
+
+        assert _s_min_long(32) == pytest.approx(80.0)  # 32 + 1.5*32
+        assert _s_min_long(13) == pytest.approx(51.0)  # 13 + 38
+        d = 2 ** 0.5 * 32
+        assert _s_min_long(32, 2) == pytest.approx(2.5 * d)  # 113.1
+
+    def test_spacing_mode_bundle_125_ok(self):
+        """2D32 @125: s_min 113 mm -> OK (dulu dibulatkan 150 -> NOT OK)."""
+        from kft_calc.modules.box_girder.core import BarMode, _select_bars
+
+        r = _select_bars(75113.0, 6300.0, 1, BarMode.SPACING, 125.0, 32.0)
+        assert (r["D"], r["bundle"], r["n"]) == (32.0, 2, 51)
+        assert r["ok"] and r["status"] == "OK"
+        r = _select_bars(75113.0, 6300.0, 1, BarMode.SPACING, 100.0, 32.0)
+        assert r["bundle"] == 2 and r["status"] == "spasi < minimum"
+
+    def test_check_mode_spacing(self):
+        from kft_calc.modules.box_girder.core import BarMode, _select_bars
+
+        r = _select_bars(1000.0, 6300.0, 1, BarMode.CHECK, 75.0, 32.0)
+        assert not r["ok"] and r["status"] == "spasi < minimum"
+        r = _select_bars(1000.0, 6300.0, 1, BarMode.CHECK, 80.0, 32.0)
+        assert r["ok"]
+
+    def test_diameter_mode_rounded(self):
+        """Mode diameter: spasi hasil tetap kelipatan 50 mm."""
+        from kft_calc.modules.box_girder.core import BarMode, _select_bars
+
+        r = _select_bars(60000.0, 6300.0, 1, BarMode.DIAMETER, 150.0, 32.0)
+        assert r["s"] % 50 == 0

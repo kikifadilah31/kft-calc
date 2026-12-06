@@ -356,6 +356,22 @@ class TestZonePlotLegsBundle:
         ok = fig_zone(self._env("stirrup", rows[:1]), "stirrup", "spacing")
         assert C_VN not in ok
 
+    def test_bad_reason_listed(self):
+        """Penanda ungu disertai keterangan penyebab dan station-nya."""
+        from kft_calc.modules.box_girder.batch_figures import fig_zone
+
+        rows = [
+            {"station": 0.0, "A_req": 9000, "A_prov": 9800, "demand": 0.9,
+             "D": 32, "s": 150, "n": 12, "bundle": 1},
+            {"station": 21.5, "A_req": 71729, "A_prov": 84547, "demand": 71729,
+             "D": 29, "s": 100, "n": 64, "bundle": 2, "status": "spasi < minimum"},
+        ]
+        svg = fig_zone(self._env("bot", rows), "bot", "spacing")
+        assert "Tidak OK - spasi &lt; minimum" in svg or             "Tidak OK - spasi < minimum" in svg
+        assert "luas cukup" in svg and "Sta 21.5" in svg
+        ok = fig_zone(self._env("bot", rows[:1]), "bot", "spacing")
+        assert "Tidak OK" not in ok
+
 
 # ─── OUTPUT LENGKAP DAN SPAGHETTI ───────────────────────────────────────────
 
@@ -604,3 +620,130 @@ def test_capacity_plot_moment_both_signs():
     # titik gaya (r=2) di kelima pasangan station-tanda: 2 + 2 + 1
     assert len(re.findall(r"<circle[^>]*r='2.0' fill='#000080'", svg)) == 5
     assert "dicari terpisah" in svg
+
+
+# ─── LEMBAR GAMBAR ──────────────────────────────────────────────────────────
+
+
+def test_drawing_sheets(data):
+    """Satu lembar A4 landscape per plot batch, bernomor dan berkop."""
+    from kft_calc import OutputFormat
+    from kft_calc.modules.box_girder.batch_figures import build_batch_figures
+    from kft_calc.modules.box_girder.batch_sheets import (
+        SHEET_DEFAULTS,
+        sheets_context,
+        sheets_pdf,
+    )
+    from kft_calc.modules.box_girder.batch_spaghetti import build_zone_spaghetti
+
+    secs, forces, fcpe = data
+    res = run_batch(secs, forces, fcpe, BatchSettings())
+    hdr = {"project": "Proyek Uji_#1", "drawing_prefix": "BX"}
+    ctx = sheets_context(res, hdr)
+    stations = [s.station for s in res.sections]
+    n_zone = len(build_batch_figures(res.envelope, "spacing", stations))
+    n_spag = len(build_zone_spaghetti(res.detail, res.envelope, stations))
+    assert ctx["n_sheets"] == len(ctx["sheets"]) == n_zone + n_spag + 3 * 3
+    assert [s["number"] for s in ctx["sheets"][:2]] == ["BX-01", "BX-02"]
+    assert ctx["status_text"] == SHEET_DEFAULTS["status_text"]
+    typ = sheets_pdf(res, hdr, fmt=OutputFormat.TYP).decode()
+    assert "flipped: true" in typ and "Proyek Uji_#1" in typ
+    assert f"1 / {ctx['n_sheets']}" in typ and "PRELIMINARY" not in typ
+    assert ctx["status_text"] == "" and "#lab[Revisi]" in typ
+    typ2 = sheets_pdf(res, {**hdr, "status_text": "UNTUK DIPERIKSA"},
+                      fmt=OutputFormat.TYP).decode()
+    assert "UNTUK DIPERIKSA" in typ2
+    assert sheets_pdf(res, hdr)[:4] == b"%PDF"
+
+
+def test_sheet_bad_rows():
+    """Daftar tidak OK: status envelope bagian dan run dengan gaya > tahanan."""
+    from kft_calc.modules.box_girder.batch_sheets import cap_bad_rows, zone_bad_rows
+
+    env = pd.DataFrame([
+        {"station": 21.5, "elem": 1009, "part": "J", "zone": "bot",
+         "status": "spasi < minimum", "load": "C1"},
+        {"station": 26.5, "elem": 1010, "part": "I", "zone": "bot",
+         "status": "OK", "load": "C1"},
+        {"station": 21.5, "elem": 1009, "part": "J", "zone": "web_left",
+         "status": "tidak perlu", "load": ""},
+    ])
+    rows = zone_bad_rows(env, "bot")
+    assert rows == [{"sta": "21.5", "section": "1009 J", "load": "C1",
+                     "status": "spasi < minimum"}]
+    assert zone_bad_rows(env, "web_left") == []
+    runs = pd.DataFrame([
+        {"station": 72.0, "elem": 1023, "part": "I", "load": "A", "V_u": 90.0,
+         "phi_V_n": 60.0},
+        {"station": 72.0, "elem": 1023, "part": "I", "load": "B", "V_u": 120.0,
+         "phi_V_n": 60.0},
+        {"station": 80.0, "elem": 1030, "part": "I", "load": "A", "V_u": 50.0,
+         "phi_V_n": 60.0},
+    ])
+    bad = cap_bad_rows(runs, "V")
+    assert len(bad) == 1 and bad[0]["load"] == "B"
+    assert bad[0]["status"] == "V_u > φV_n (2.00)"
+
+
+def test_batch_ui_drawing_sheets(data, monkeypatch):
+    """Halaman batch: kop dari isian expander dipakai di PDF lembar gambar."""
+    from streamlit.testing.v1 import AppTest
+
+    from kft_calc.modules.box_girder import batch_ui
+
+    seen = {}
+    real = batch_ui.sheets_pdf
+
+    def spy(res, header, basis="design", **kw):
+        seen.update(header, basis=basis)
+        return real(res, header, basis=basis, **kw)
+
+    monkeypatch.setattr(batch_ui, "sheets_pdf", spy)
+    secs, forces, fcpe = data
+    res = run_batch(secs, forces, fcpe, BatchSettings())
+    at = AppTest.from_file("kft_calc/modules/box_girder/ui.py", default_timeout=120)
+    at.session_state["page"] = "Batch semua section"
+    at.session_state[batch_ui.KEY] = {"res": res, "forces": forces, "fcpe": fcpe}
+    at.run()
+    assert not at.exception
+    at.text_input(key="b_sh_project").set_value("Jembatan Uji").run()
+    at.text_input(key="b_sh_status").set_value("UNTUK DIPERIKSA").run()
+    btn = next(b for b in at.button if b.label == "Siapkan PDF lembar gambar")
+    btn.click().run()
+    assert not at.exception
+    basis, pdf = at.session_state["b_sheets_pdf"]
+    assert basis == "design" and pdf[:4] == b"%PDF"
+    assert seen["project"] == "Jembatan Uji"
+    assert seen["status_text"] == "UNTUK DIPERIKSA"
+
+
+def test_station_minor_tick_labels(monkeypatch):
+    """Sumbu station: label tick minor (abu, kecil) di SVG dan matplotlib."""
+    from kft_calc.modules.box_girder import batch_spaghetti as bs
+    from kft_calc.modules.box_girder.batch_figures import C_MINOR_LABEL, fig_zone
+
+    env = pd.DataFrame([
+        {"station": float(x), "elem": 1, "part": "I", "zone": "bot",
+         "A_req": 1000.0, "A_prov": 1200.0, "demand": 1000.0, "D": 16.0,
+         "s": 100.0, "n": 10, "bundle": 1, "status": "OK"}
+        for x in range(0, 271, 5)])
+    svg = fig_zone(env, "bot", "spacing")
+    assert C_MINOR_LABEL in svg and ">10<" in svg and ">50<" in svg
+
+    seen = {}
+
+    def grab(fig):
+        ax = fig.axes[0]
+        fig.canvas.draw()
+        seen["minor"] = [t.get_text() for t in ax.get_xticklabels(minor=True)]
+        bs.plt.close(fig)
+        return ""
+
+    monkeypatch.setattr(bs, "_to_svg", grab)
+    runs = pd.DataFrame([
+        {"station": float(x), "elem": 1, "part": "I", "load": "K1",
+         "M_u": 100.0, "phi_M_n": 200.0, "V_u": 1.0, "phi_V_n": 2.0,
+         "T_u": 1.0, "phi_T_n": 2.0, "T_lim": 0.0}
+        for x in range(0, 271, 5)])
+    bs.fig_ratio(runs, "M")
+    assert "10" in seen["minor"] and "50" not in seen["minor"]

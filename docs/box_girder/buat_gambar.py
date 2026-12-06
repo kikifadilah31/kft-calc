@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -126,6 +127,30 @@ def save_svg(name: str, svg: str) -> None:
     (OUT / name).write_text(svg, encoding="utf-8")
 
 
+def save_sheet_png(name: str, res, title_part: str) -> None:
+    """Satu halaman PDF lembar gambar (kop teknik) sebagai PNG."""
+    import typst
+
+    from kft_calc import BASE_TEMPLATE, OutputFormat
+    from kft_calc.modules.box_girder.batch_sheets import sheets_context, sheets_pdf
+
+    hdr = {"project": "Contoh sintetis — box girder 2 x 50 m", "client": "Klien",
+           "revision": "A"}
+    titles = [s["title"] for s in sheets_context(res, hdr, "installed")["sheets"]]
+    page = next(i for i, ti in enumerate(titles) if title_part in ti)
+    tmp = BASE_TEMPLATE.parent / "_contoh_lembar.typ"
+    typ = sheets_pdf(res, hdr, "installed", OutputFormat.TYP).decode()
+    # Gambar dokumentasi tanpa logo perusahaan (logo tidak ikut repo publik)
+    typ = re.sub(r'#image\("[^"]+", width: 100%, height: 7mm, fit: "contain"\)',
+                 "#lab[kft-calc]", typ)
+    tmp.write_text(typ, encoding="utf-8")
+    try:
+        pngs = typst.compile(str(tmp), format="png", ppi=110)
+    finally:
+        tmp.unlink()
+    (OUT / name).write_bytes(pngs[page])
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     p, f, s = build_csv()
@@ -150,6 +175,7 @@ def main() -> None:
              lambda: bs.fig_spaghetti(res.installed, "T", "installed"))
     save_png("rasio_torsi.png", lambda: bs.fig_ratio(res.installed, "T", "installed"))
     save_png("rasio_geser.png", lambda: bs.fig_ratio(res.runs, "V", "design"))
+    save_sheet_png("lembar_sengkang.png", res, "SENGKANG WEB")
 
     bad = res.installed[res.installed.status != "OK"]
     print(f"{len(res.runs)} run, terpasang tidak OK: {len(bad)} "

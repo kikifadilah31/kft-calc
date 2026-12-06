@@ -30,6 +30,7 @@ C_GRID_MINOR = "#cccccc"  # grid minor (0.8)
 TITLE_SIZE = 13
 C_VN = "#e65100"  # V_n,maks terlampaui: belah ketupat oranye + pita latar
 C_VN_BAND = "#fff3e0"
+C_MINOR_LABEL = "#666666"  # label tick minor station
 VN_TAG = "V_n,maks"  # potongan teks status sengkang dari core
 
 
@@ -152,6 +153,54 @@ def _grid_x(s: _Svg, X, xs: float, ticks: list[float], y_top: float,
         s.line(X(v), y_bot, X(v), y_bot + 7, C_AXIS, 1.4)
 
 
+def _x_labels(s: _Svg, X, xs: float, ticks: list[float], y: float,
+              x_min: float, x_max: float) -> None:
+    """Label station: mayor (9 pt) dan minor (7 pt abu, tiap xs/5) bila muat."""
+    for v in ticks:
+        s.text(X(v), y + 19, f"{v:g}", "middle", 9, INK)
+    if not ticks:
+        return
+    step = xs / 5
+    labels = []
+    k, v = 0, ticks[0] - xs
+    while v <= x_max + 1e-9:
+        if k % 5 and v >= x_min - 1e-9:
+            labels.append(round(v, 6))
+        k += 1
+        v = ticks[0] - xs + k * step
+    widest = max((len(f"{v:g}") for v in labels), default=0) * 4.2 + 4
+    if not labels or X(x_min + step) - X(x_min) < widest:  # terlalu rapat
+        return
+    for v in labels:
+        s.text(X(v), y + 18.5, f"{v:g}", "middle", 7, C_MINOR_LABEL)
+
+
+REASON_NOTE = {  # keterangan singkat penyebab status tidak OK
+    "spasi < minimum": "spasi bersih < minimum 5.10.3.1.2, luas cukup",
+    "s > s_max": "spasi > s_maks",
+}
+
+
+def bad_reasons(data: pd.DataFrame, max_sta: int = 10) -> list[str]:
+    """Baris keterangan "status: station ..." untuk status tidak OK (bukan V_n,maks).
+
+    Penanda ungu tidak selalu berarti luas kurang; mis. "spasi < minimum" berarti
+    luas terpasang cukup tetapi jarak bersih antar batang/bundle kurang.
+    """
+    st = data.status.astype(str)
+    bad = data[~st.isin(["OK", "tidak perlu", "tidak dihitung"])
+               & ~st.str.contains(VN_TAG, regex=False)]
+    lines = []
+    for status, grp in bad.groupby("status", sort=False):
+        stas = [f"{v:g}" for v in grp.station]
+        more = len(stas) - max_sta
+        txt = ", ".join(stas[:max_sta]) + (f", +{more} lagi" if more > 0 else "")
+        note = REASON_NOTE.get(str(status))
+        head = f"{status} ({note})" if note else str(status)
+        lines.append(f"Tidak OK - {head}: Sta {txt}")
+    return lines
+
+
 def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
              stations: list[float] | None = None) -> str:
     """Plot satu bagian: A_perlu & A_terpasang (atas) dan batang atau s (bawah).
@@ -166,7 +215,8 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
     left, right, top = 70.0, 20.0, 48.0
     h1, gap = 170.0, 34.0
     h2 = (170.0 if legs else 110.0) if mode == "spacing" else 80.0
-    height = top + h1 + gap + h2 + 50
+    reasons = bad_reasons(data)
+    height = top + h1 + gap + h2 + 50 + 13 * len(reasons)
     s = _Svg(width, height)
     s.text(width / 2, 20, ZONE_LABEL.get(zone, zone), "middle", TITLE_SIZE, INK)
     if data.empty or not (data.A_req > 0).any():
@@ -321,9 +371,11 @@ def fig_zone(env: pd.DataFrame, zone: str, mode: str, width: float = 760.0,
 
     _frame(s, left, y0 + gap, pw, h2)
     # Sumbu x (station)
-    for t in xticks:
-        s.text(X(t), y20 + 19, f"{t:g}", "middle", 9, INK)
+    _x_labels(s, X, xs, xticks, y20, x_min, x_max)
     s.text(left + pw / 2, y20 + 36, "Station", "middle", 10, INK)
+    for k, line in enumerate(reasons):  # penyebab penanda ungu
+        _bad_marker(s, left + 4, y20 + 52 + 13 * k, r=3.6)
+        s.text(left + 12, y20 + 55 + 13 * k, line, "start", 8, C_BAD)
     if (data.bundle > 1).any():  # keterangan bundle di celah atas panel 2
         bx = left + pw - 150
         _bundle_marker(s, bx, y0 + gap - 10, C_BAR)
@@ -483,8 +535,7 @@ def fig_capacity(runs: pd.DataFrame, kind: str, width: float = 760.0) -> str:
             s.circle(x, Y(getattr(r, ck)), 1.6, C_PROV)
     _frame(s, left, top, pw, h)
 
-    for t in xticks:
-        s.text(X(t), y0 + 19, f"{t:g}", "middle", 9, INK)
+    _x_labels(s, X, xs, xticks, y0, x_min, x_max)
     s.text(left + pw / 2, y0 + 36, "Station", "middle", 10, INK)
 
     lx, ly = left + 8, 35.0

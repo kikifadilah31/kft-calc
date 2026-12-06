@@ -130,6 +130,9 @@ def _finish(ax, ylabel: str, invert: bool = False) -> None:
     ax.yaxis.set_minor_locator(AutoMinorLocator(5))
     ax.tick_params(which="major", width=1.5, length=8, labelsize=9)
     ax.tick_params(which="minor", width=1, length=4)
+    # Label tick minor station (lebih rinci), kecil dan abu-abu
+    ax.xaxis.set_minor_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.tick_params(axis="x", which="minor", labelsize=7, labelcolor="0.4")
     ax.set_axisbelow(True)
     ax.axhline(0, color="black", lw=0.5)
     ax.margins(x=0.01)

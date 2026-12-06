@@ -85,6 +85,9 @@ untuk revisi. Pengaturan halaman batch tidak ikut disimpan; CSV model tetap diun
   - `check`: D dan spasi diberikan, kekurangan dilaporkan NOT OK;
   - `spacing`: spasi diberikan, dicari D terkecil D13–D32;
   - `diameter`: D diberikan, spasi dibulatkan ke bawah kelipatan 50 mm.
+  - Spasi minimum longitudinal pusat-ke-pusat `d + max(1,5 d; 38 mm)` (5.10.3.1.2; bundle:
+    `d = √2 D`, 5.10.3.1.5) dicek dengan nilai eksak, tanpa pembulatan. Contoh: 2D32 minimum
+    113 mm, sehingga 2D32 @125 lolos, 2D29 @100 (minimum 102,5 mm) tidak.
 - **Sengkang**: jumlah kaki per web minimum (`n_legs`) dan maksimum desain (`n_legs_max`).
 
 Output: laporan PDF atau `.typ`, gambar penampang, diagram lentur/geser/torsi, diagram kompatibilitas
@@ -212,6 +215,9 @@ dan silang hitam (tahanan kombinasi yang sama), dan sumbu momen dibalik (momen n
 - Panel bawah: diameter hasil (mode spasi) atau spasi hasil (mode diameter), dengan label batang.
 - Label sengkang `nDxx`: n kaki per web, misalnya `2D32`, `4D32`. Bundle dua batang ditulis `2D25` dan
   digambar dua lingkaran berdempet.
+- Lingkaran ungu = status tidak OK. Penyebabnya ditulis di bawah sumbu station, misalnya
+  `spasi < minimum` (luas terpasang cukup, tetapi jarak bersih antar batang/bundle kurang dari
+  5.10.3.1.2) atau `2D32 tidak cukup` (luas satu lapis pada spasi input tidak cukup).
 - Belah ketupat oranye dengan pita latar: `V_n,maks` terlampaui (di contoh: sekitar pilar). Catatan di
   pojok mengingatkan bahwa menambah kaki tidak menolong; penampang harus diperbesar.
 - Lingkaran ungu: status tidak OK (silang hitam = luas terpasang di station itu). Titik abu-abu kosong:
@@ -313,7 +319,27 @@ Mengapa status dibaca dari garis hitam dan penanda, bukan dari garis merah maksi
 | Excel ringkasan | sheet Envelope, Envelope rinci, Ringkasan, Detail, Run, Run terpasang (bila ada), Gaya penentu (dan Gaya penentu terpasang), Pengaturan, Catatan |
 | Excel output lengkap | semua input dan hasil antara, satu baris per section × kombinasi (lihat di bawah) |
 | PDF ringkasan | pengaturan, ringkasan per bagian, diagram dan spaghetti per bagian, gaya vs tahanan, rasio, spaghetti gaya, envelope per section, daftar run tidak OK, catatan |
+| PDF lembar gambar | satu halaman A4 landscape per plot batch, dengan kop gambar teknik (lihat di bawah) |
 | ZIP PDF rinci | laporan format satu penampang untuk section kritis (penentu tiap bagian) dan sampel pilihan, dengan `daftar_isi.csv` (section, kombinasi, alasan) |
+
+### Lembar gambar
+
+![Contoh lembar gambar: sengkang web](../../../docs/box_girder/img/lembar_sengkang.png)
+
+Tombol *Siapkan PDF lembar gambar* menyusun semua plot batch menjadi lembar gambar A4 landscape, satu
+plot per halaman. Urutannya: diagram per bagian tulangan, spaghetti per bagian, gaya vs tahanan
+(M, V, T), rasio, lalu spaghetti gaya. Setiap lembar berisi:
+
+- plot di kiri, dengan catatan umum di bawahnya (satuan, AASHTO LRFD 2020, dasar tahanan, versi);
+- **Daftar tidak OK**: station, section, kombinasi, dan penyebabnya (mis. `spasi < minimum`,
+  `V_n,maks terlampaui`, `V_u > φV_n (1.85)`), maksimum 14 baris lalu "+n baris lagi";
+- **Pengaturan** batch dan **Catatan** (legenda plot dan pasal AASHTO);
+- **kop gambar** di kanan bawah: proyek, klien, judul gambar, revisi, status merah opsional
+  (bawaan kosong, mis. "UNTUK DIPERIKSA"), nomor gambar `<prefiks>-01`, lembar n/N, skala
+  (tanpa skala), tanggal, dibuat/diperiksa/disetujui, dan logo bila ada.
+
+Isian kop ada di expander *Kop lembar gambar dan laporan* di bagian unduh. Isian yang sama juga dipakai
+untuk header PDF ringkasan dan laporan rinci. Isian ini tidak ikut disimpan ke file `.json`.
 
 **Memilih sampel laporan rinci.** Di atas pilihan sampel ada tabel **gaya penentu per section**
 (mengikuti dasar tahanan yang dipilih). Untuk tiap section tabel berisi kombinasi pemberi M_u+ maks,

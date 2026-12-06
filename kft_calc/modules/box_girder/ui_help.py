@@ -117,7 +117,8 @@ HELP: dict[str, str] = {
     "bar_mode": "Berlaku untuk semua tulangan. Spasi: isi spasi, program memilih "
                 "D terkecil D13-D32. Diameter: isi D, spasi dibulatkan ke bawah "
                 "kelipatan 50 mm (5.10.3.1.2). Cek: isi D dan spasi, kekurangan "
-                "dilaporkan NOT OK.",
+                "dilaporkan NOT OK. Spasi minimum longitudinal d + max(1.5d, 38 mm) "
+                "dicek eksak (bundle: d = 1.41 D).",
     "cover": "Selimut beton ke sengkang (mm). Hanya untuk sketsa penulangan, "
              "tidak memengaruhi kapasitas.",
     "n_legs": "Jumlah kaki sengkang minimum per web. Kaki dalam hanya menahan "
@@ -179,4 +180,22 @@ HELP: dict[str, str] = {
                  "tarik positif.",
     "up_sig": "CSV tegangan beban PR: Elem, Load, Part, SectionPosition (Pos-1..4), "
               "Sig-xx(Summation) dalam kN/m2, tekan negatif.",
+    # ── Kop lembar gambar & laporan batch ──
+    "sh_project": "Nama proyek di kop lembar gambar dan PDF ringkasan.",
+    "sh_client": "Nama klien di kop.",
+    "sh_project_number": "Nomor proyek di kop.",
+    "sh_job": "Nomor pekerjaan di kop.",
+    "sh_prefix": "Prefiks nomor gambar; lembar diberi nomor <prefiks>-01, -02, ...",
+    "sh_revision": "Revisi gambar, ditulis di baris status kop.",
+    "sh_version": "Versi dokumen (header laporan).",
+    "sh_status": "Opsional: teks status merah di kop, mis. UNTUK DIPERIKSA. "
+                 "Kosongkan bila tidak perlu (kop hanya menulis revisi).",
+    "sh_date": "Tanggal di kop (bebas, mis. 06/12/2026).",
+    "sh_engineer": "Nama/inisial pembuat.",
+    "sh_checked": "Nama/inisial pemeriksa.",
+    "sh_reviewer": "Nama/inisial yang menyetujui.",
+    "sh_make": "Satu halaman A4 landscape per plot batch (per bagian tulangan, "
+               "spaghetti, gaya vs tahanan, rasio) dengan kop gambar, daftar "
+               "tidak OK dan pengaturan. Tahanan mengikuti pilihan 'Dasar "
+               "tahanan'. Pembuatan +/- 15-40 detik.",
 }

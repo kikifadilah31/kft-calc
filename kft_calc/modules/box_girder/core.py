@@ -1571,12 +1571,18 @@ def _floor_s(x: float) -> float:
 
 
 def _s_min_long(D: float, bundle: int = 1) -> float:
-    """Spasi minimum pusat-ke-pusat d + max(1.5 d, 38 mm) (5.10.3.1.2), ke atas 50.
+    """Spasi minimum pusat-ke-pusat d + max(1.5 d, 38 mm) (5.10.3.1.2), nilai eksak.
 
     Bundle: d = diameter ekuivalen luas total, d_eq = sqrt(bundle) D (5.10.3.1.5).
+    Spasi input dibandingkan langsung dengan nilai ini; hanya spasi hasil mode
+    diameter yang dibulatkan ke kelipatan 50 mm.
     """
     d = math.sqrt(bundle) * D
-    return math.ceil((d + max(1.5 * d, 38.0)) / S_ROUND - 1e-9) * S_ROUND
+    return d + max(1.5 * d, 38.0)
+
+
+def _ceil_s(x: float) -> float:
+    return math.ceil(x / S_ROUND - 1e-9) * S_ROUND
 
 
 BUNDLE_MAX = 2  # Batang per bundle (keputusan User; 5.10.3.1.5 mengizinkan <= 4)
@@ -1601,7 +1607,7 @@ def _select_bars(A_req: float, length: float, faces: int, mode: "BarMode",
         fits = D is not None
         if not fits:
             D, bundle = BAR_DIAMETERS[-1], BUNDLE_MAX
-        tight = s_in < _s_min_long(D, bundle)
+        tight = s_in < _s_min_long(D, bundle) - 1e-9
         ok = fits and s_in <= s_max and not tight
         if not fits:
             status = f"{BUNDLE_MAX}D32 tidak cukup"
@@ -1619,17 +1625,22 @@ def _select_bars(A_req: float, length: float, faces: int, mode: "BarMode",
             n_face = max(math.ceil(A_req / (faces * bundle * _bar_area(D)) - 1e-9), 2)
             s = min(_floor_s(length / (n_face - 1)), _floor_s(s_max))
             s_min = _s_min_long(D, bundle)
-            too_small = s < s_min
+            too_small = s < s_min - 1e-9
             if not too_small:
                 break
-        s = max(s, s_min)
+        s = max(s, _ceil_s(s_min))
+        tight = False
     else:  # CHECK
         s = s_in
+        tight = s < _s_min_long(D) - 1e-9
     n = faces * (int(length // s) + 1)
     A_prov = n * bundle * _bar_area(D)
-    ok = A_prov >= A_req * (1 - 1e-9) and s <= s_max and not too_small
+    ok = (A_prov >= A_req * (1 - 1e-9) and s <= s_max and not too_small
+          and not tight)
     if too_small:
         status = f"{bundle}D{D:.0f} terlalu kecil" if bundle > 1 else "D terlalu kecil"
+    elif tight:
+        status = "spasi < minimum"
     elif s > s_max:
         status = "s > s_max"
     else:
