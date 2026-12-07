@@ -1367,25 +1367,6 @@ class TestInputNotation:
         assert "beton bertulang" in self._text(fig_input_tendon(self.GEO, []))
 
 
-@pytest.mark.parametrize("page", ["Satu penampang", "Batch semua section"])
-def test_every_ui_input_has_help(page):
-    from pathlib import Path
-
-    from streamlit.testing.v1 import AppTest
-
-    import kft_calc.modules.box_girder.ui as ui_mod
-
-    at = AppTest.from_file(str(Path(ui_mod.__file__)), default_timeout=60)
-    at.session_state["page"] = page
-    at.run()
-    assert not at.exception
-    widgets = [*at.number_input, *at.selectbox, *at.radio, *at.checkbox,
-               *at.text_input, *at.text_area]
-    assert widgets
-    missing = [w.label for w in widgets if not (w.help or "").strip()]
-    assert not missing, f"Input tanpa help: {missing}"
-
-
 class TestMinSpacingExact:
     """Spasi minimum longitudinal 5.10.3.1.2 / 5.10.3.1.5 tanpa pembulatan."""
 

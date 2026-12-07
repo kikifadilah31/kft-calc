@@ -110,7 +110,7 @@ def test_box_girder_report_has_tendon_origin():
         TendonLayer,
         calculate_box_girder,
     )
-    from kft_calc.modules.box_girder.ui import REPORT_TEMPLATE
+    from kft_calc.modules.box_girder.ui_logic import REPORT_TEMPLATE
     from kft_calc.shared.renderer import render_report
 
     inp = BoxGirderInput(

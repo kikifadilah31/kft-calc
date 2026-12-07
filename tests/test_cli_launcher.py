@@ -17,11 +17,19 @@ def test_ui_scripts_exist():
 
 
 def test_ui_command_runs_streamlit_offline():
-    cmd = ui_command("box-girder", port=8600)
+    cmd = ui_command("punching-shear", port=8600)
     assert cmd[:4] == [sys.executable, "-m", "streamlit", "run"]
-    assert Path(cmd[4]).parts[-2:] == ("box_girder", "ui.py")
+    assert Path(cmd[4]).parts[-2:] == ("punching_shear", "ui.py")
     assert "--browser.gatherUsageStats=false" in cmd
     assert cmd[-2:] == ["--server.port", "8600"]
+
+
+def test_ui_command_box_girder_nicegui():
+    """Box girder: aplikasi NiceGUI, jendela desktop kecuali --browser."""
+    mod = [sys.executable, "-m", "kft_calc.modules.box_girder.ui"]
+    assert ui_command("box-girder") == mod
+    assert ui_command("box-girder", port=8600, browser=True) == [
+        *mod, "--browser", "--port", "8600"]
 
 
 def test_cli_help_lists_commands():
@@ -39,13 +47,16 @@ def test_cli_version_and_unknown_module():
 def test_cli_ui_calls_launcher(monkeypatch):
     called = {}
 
-    def fake(module, port):
-        called.update(module=module, port=port)
+    def fake(module, port, browser=False):
+        called.update(module=module, port=port, browser=browser)
         return 0
 
     monkeypatch.setattr("kft_calc.cli.launch_ui", fake)
     res = runner.invoke(app, ["ui", "punching-shear", "--port", "8700"])
-    assert res.exit_code == 0 and called == {"module": "punching-shear", "port": 8700}
+    assert res.exit_code == 0 and called == {"module": "punching-shear",
+                                             "port": 8700, "browser": False}
+    res = runner.invoke(app, ["ui", "box-girder", "--browser"])
+    assert res.exit_code == 0 and called["browser"] is True
 
 
 def test_cli_subcommands_forward_to_module_cli():

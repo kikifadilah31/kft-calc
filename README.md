@@ -32,8 +32,10 @@ terbuka di browser dari server di komputer sendiri, dan laporan PDF dikompilasi 
 2. Unduh [`run_kft_calc.bat`](run_kft_calc.bat), simpan di mana saja, lalu klik dua kali.
 3. Pilih **[2] Pasang / perbarui** saat pertama kali. uv mengunduh Python dan semua paket yang
    dibutuhkan.
-4. Berikutnya pilih **[1] Jalankan**, lalu pilih modul. Aplikasi terbuka di browser. Tutup jendela
-   konsol untuk berhenti.
+4. Berikutnya pilih **[1] Jalankan**, lalu pilih modul. Box girder terbuka sebagai jendela aplikasi
+   tersendiri (tutup jendelanya untuk keluar); modul lain terbuka di browser (tutup jendela konsol
+   untuk berhenti). Jendela box girder memakai Microsoft Edge WebView2, yang sudah ada di Windows
+   10/11.
 
 | Menu | Fungsi | Internet |
 |---|---|---|
@@ -92,7 +94,7 @@ uv run kft-calc ui box-girder
 kft_calc/
 ├── __init__.py          PACKAGE_ROOT, ASSETS_DIR, OutputFormat, build_output_filename
 ├── shared/              renderer.py (Jinja2 -> Typst -> PDF), svg.py (gambar), ui_help.py
-├── cli.py, launcher.py  perintah `kft-calc` dan peluncur UI Streamlit
+├── cli.py, launcher.py  perintah `kft-calc` dan peluncur UI (Streamlit / NiceGUI)
 ├── assets/              template.typ (kop, custom-eq), logo opsional
 └── modules/
     ├── confinement/     core.py, cli.py, ui.py, report.typ
@@ -118,7 +120,7 @@ Pengaturan batch box girder tidak ikut disimpan.
 Setiap modul memisahkan:
 
 - `core.py`: model input/output Pydantic dan perhitungan murni (tanpa I/O).
-- `cli.py` / `ui.py`: antarmuka Typer dan Streamlit.
+- `cli.py` / `ui.py`: antarmuka Typer dan Streamlit (box girder: NiceGUI).
 - `report.typ`: template laporan. Tidak ada perhitungan di Typst; semua angka dari Python.
 
 ### Tes dan aturan

@@ -51,20 +51,32 @@ pilih modul *Box girder* di `run_kft_calc.bat`, atau jalankan:
 kft-calc ui box-girder
 ```
 
-Dari clone repo: `uv run kft-calc ui box-girder`. Halaman utama punya pilihan **Satu penampang** dan
-**Batch semua section**. Modul ini tidak punya CLI perhitungan; UI adalah satu-satunya antarmuka.
-Nilai bawaan UI adalah penampang contoh di dekat pilar (Station 71, 34 tendon).
+Aplikasi terbuka sebagai **jendela desktop** tersendiri (NiceGUI). Untuk membukanya di tab browser:
+`kft-calc ui box-girder --browser`. Dari clone repo: `uv run kft-calc ui box-girder`. Butuh
+Python 3.11 atau lebih baru; `uv tool install` memilihkannya otomatis.
+
+Di header ada dua halaman, **Satu penampang** dan **Batch semua section**, serta tombol tema
+gelap/terang. Isian kedua halaman tetap tersimpan selama jendela terbuka saat berpindah halaman.
+Pekerjaan berat (hitung, batch, plot, Excel, PDF) berjalan di latar belakang, jadi jendela tetap
+responsif. File hasil disimpan lewat dialog *Simpan sebagai* (jendela desktop) atau unduhan browser.
+Modul ini tidak punya CLI perhitungan; UI adalah satu-satunya antarmuka. Nilai bawaan UI adalah
+penampang contoh di dekat pilar (Station 71, 34 tendon).
 
 ## Satu penampang
 
-Input ada di tab halaman utama. Setiap input punya ikon **?** berisi arti simbol, satuan, asal ukur,
-dan pasal terkait. Tab **Geometri & properti** menampilkan gambar notasi dimensi dan tab **Tendon**
-menampilkan asal pengukuran y_p (dari serat atas) dan x_p (dari centerline box); keduanya digambar
-berskala dari nilai input saat ini.
+Input ada di panel kiri, dikelompokkan dalam tab vertikal (Opsi, Material, Geometri, Tendon,
+Tulangan, Gaya, Laporan). Arahkan kursor ke sebuah isian untuk melihat arti simbol, satuan, asal
+ukur, dan pasal terkait. Panel kanan berisi **pratinjau penampang** yang ikut berubah saat input
+diubah: pilihan *Dimensi* menampilkan notasi dimensi, *Tendon* menampilkan asal pengukuran y_p (dari
+serat atas) dan x_p (dari centerline box); keduanya berskala dari nilai input saat ini. Lebar kedua
+panel bisa digeser. Tabel tendon bisa diedit langsung, ditambah/dihapus barisnya, atau diisi dengan
+menempel teks.
 
-Panel **💾 Simpan / muat input** di atas tab menyimpan semua input halaman satu penampang ke file
-`.json` (termasuk checkbox input manual, tabel tendon, dan kop laporan) dan memuatnya kembali
-untuk revisi. Pengaturan halaman batch tidak ikut disimpan; CSV model tetap diunggah ulang.
+Tombol **Hitung** di header menampilkan hasil di bawah pratinjau. **Laporan** membuat PDF atau
+`.typ` (format dipilih di tab Laporan). **Simpan** / **Buka** menyimpan dan memuat semua input halaman
+ini sebagai file `.json` (termasuk checkbox input manual, tabel tendon, dan kop laporan). Format file
+sama dengan UI Streamlit versi sebelumnya, jadi file lama tetap bisa dibuka. Pengaturan halaman batch
+tidak ikut disimpan; CSV model tetap diunggah ulang.
 
 
 - **Material**: f'c, f_y (≤ 420 MPa), f_pu, f_py/f_pu, f_pe, E_p, E_s, λ, w_c.
@@ -326,7 +338,7 @@ Mengapa status dibaca dari garis hitam dan penanda, bukan dari garis merah maksi
 
 ![Contoh lembar gambar: sengkang web](../../../docs/box_girder/img/lembar_sengkang.png)
 
-Tombol *Siapkan PDF lembar gambar* menyusun semua plot batch menjadi lembar gambar A4 landscape, satu
+Tombol *PDF lembar gambar* menyusun semua plot batch menjadi lembar gambar A4 landscape, satu
 plot per halaman. Urutannya: diagram per bagian tulangan, spaghetti per bagian, gaya vs tahanan
 (M, V, T), rasio, lalu spaghetti gaya. Setiap lembar berisi:
 
@@ -341,10 +353,10 @@ plot per halaman. Urutannya: diagram per bagian tulangan, spaghetti per bagian, 
 Isian kop ada di expander *Kop lembar gambar dan laporan* di bagian unduh. Isian yang sama juga dipakai
 untuk header PDF ringkasan dan laporan rinci. Isian ini tidak ikut disimpan ke file `.json`.
 
-Semua file unduhan dibuat saat tombol *Siapkan …* diklik, bukan setiap kali halaman berubah;
-untuk ribuan run satu file bisa memakan 10–30 detik. Bagian hasil (diagram, gaya vs tahanan,
-unduhan, laporan rinci) berjalan sendiri-sendiri, sehingga mengganti pilihan plot tidak
-menghitung ulang bagian lain.
+Setiap file dibuat saat tombolnya diklik (*Excel ringkasan*, *PDF ringkasan*, *PDF lembar gambar*,
+*Excel output lengkap*), lalu langsung disimpan; untuk ribuan run satu file bisa memakan 10–40 detik.
+Plot dibuat saat pilihannya dibuka dan disimpan sementara, jadi berpindah pilihan plot tidak
+menggambar ulang yang sudah ada.
 
 **Memilih sampel laporan rinci.** Di atas pilihan sampel ada tabel **gaya penentu per section**
 (mengikuti dasar tahanan yang dipilih). Untuk tiap section tabel berisi kombinasi pemberi M_u+ maks,
@@ -352,13 +364,13 @@ M_u− maks, V_u maks, T_u maks, rasio gaya/tahanan sendiri terbesar untuk M, V,
 kombinasi penentu envelope, dan jumlah perhitungan tidak OK. Tabel bisa difilter (semua / ada yang
 tidak OK / section kritis), diurutkan per kolom, dan diunduh sebagai CSV.
 
-- Klik baris tabel untuk menjadikannya sampel; section lain bisa ditambah lewat pencarian manual.
+- Centang baris tabel untuk menjadikannya sampel; section lain bisa ditambah lewat pencarian manual.
 - Pilih kriteria laporan (bawaan semua kriteria). Satu PDF dibuat per kombinasi; kriteria yang
   jatuh pada kombinasi sama digabung, misalnya "M_u− maks, V_u maks".
 - Kombinasi lain bisa ditambahkan per section di bagian *Kombinasi tambahan*.
 - Daftar PDF yang akan dibuat beserta alasannya ditampilkan sebelum tombol ZIP.
 
-**Excel output lengkap** dibuat lewat tombol *Siapkan Excel output lengkap*. Sheet **Keterangan** di
+**Excel output lengkap** dibuat lewat tombol *Excel output lengkap*. Sheet **Keterangan** di
 awal berisi daftar sheet, konvensi tanda, dan pengaturan batch. Setiap baris diawali kolom kunci
 Station, Elem, Part, Kombinasi, M_u (bertanda), V_u, T_u, N_u, dan status run.
 
@@ -447,11 +459,12 @@ uv run pytest -q tests/test_box_girder.py tests/test_box_girder_batch.py
 | `figures.py` | gambar SVG dinamis (penampang, lentur, geser, torsi, penulangan) |
 | `context.py` | penyusun konteks laporan Jinja2 |
 | `report.typ` | template laporan satu penampang |
-| `ui.py` | aplikasi Streamlit (halaman satu penampang dan pemilih halaman) |
+| `ui.py` | aplikasi NiceGUI: kerangka, halaman satu penampang |
+| `ui_logic.py` | state input `in_*`, penyusun `BoxGirderInput`, header laporan (tanpa tampilan) |
 | `batch.py` | pembaca CSV, run per section × kombinasi, envelope, verifikasi terpasang |
 | `batch_figures.py` | plot SVG per bagian dan gaya vs tahanan |
 | `batch_spaghetti.py` | plot matplotlib: spaghetti dan rasio |
 | `batch_full.py` | Excel output lengkap |
 | `batch_output.py` | Excel ringkasan, PDF ringkasan, ZIP PDF rinci |
 | `batch_report.typ` | template PDF ringkasan batch |
-| `batch_ui.py` | halaman batch Streamlit |
+| `batch_ui.py` | halaman batch NiceGUI |

@@ -46,14 +46,17 @@ def ui(
     module: str = typer.Argument(
         ..., help=f"Modul: {', '.join(UI_MODULES)}",
     ),
-    port: int = typer.Option(None, "--port", help="Port server (bawaan: 8501)"),
+    port: int = typer.Option(None, "--port", help="Port server lokal"),
+    browser: bool = typer.Option(
+        False, "--browser",
+        help="Box girder: buka di tab browser, bukan jendela desktop"),
 ) -> None:
-    """Buka antarmuka modul di browser (server lokal Streamlit)."""
+    """Buka antarmuka modul (lokal, tanpa internet)."""
     if module not in UI_MODULES:
         typer.echo(f"[ERROR] Modul tidak dikenal: {module}. "
                    f"Pilihan: {', '.join(UI_MODULES)}")
         raise typer.Exit(2)
-    raise typer.Exit(launch_ui(module, port))
+    raise typer.Exit(launch_ui(module, port, browser))
 
 
 @app.command(name="version")

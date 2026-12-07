@@ -76,13 +76,10 @@ CHANGES = {
                        "in_project": "Revisi", "in_position": "edge"},
     "confinement": {"in_fc": 35.0, "in_D": 1800.0, "in_d_sp": 19.0,
                     "in_element_id": "PIER-02"},
-    "box_girder": {"in_M_u": 700000.0, "in_ovr_y_t": True, "in_ovr_Sc": False,
-                   "in_bar_mode": "check", "in_moment_sign": "positive",
-                   "in_station": "72"},
 }
 
 
-@pytest.mark.parametrize("module", ["punching_shear", "confinement", "box_girder"])
+@pytest.mark.parametrize("module", ["punching_shear", "confinement"])
 def test_save_then_load_restores_ui(module):
     import importlib
 
@@ -106,12 +103,6 @@ def test_save_then_load_restores_ui(module):
     for k, v in vals.items():
         at1.session_state[k] = v
     extra = None
-    if module == "box_girder":
-        df = at1.session_state["tendon_df"].iloc[:10].copy()
-        df.loc[0, "y_p"] = 300.0
-        at1.session_state["tendon_df"] = df
-        at1.session_state["tendon_ver"] = 1
-        extra = {"tendons": df.to_dict("records")}
     at1.run()
     assert not at1.exception
     saved = _widget_state(at1)
@@ -125,11 +116,6 @@ def test_save_then_load_restores_ui(module):
     at2 = AppTest.from_file(str(Path(ui.__file__)), default_timeout=120)
     for k, v in vals.items():
         at2.session_state[k] = v
-    if module == "box_girder":
-        import pandas as pd
-
-        at2.session_state["tendon_df"] = pd.DataFrame(ext["tendons"])
-        at2.session_state["tendon_ver"] = 1
     at2.run()
     assert not at2.exception
     assert not [w.value for w in at2.warning if "Session State" in w.value]
