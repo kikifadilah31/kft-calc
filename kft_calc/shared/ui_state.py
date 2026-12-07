@@ -166,7 +166,7 @@ def save_load_panel(st, module: str, *, stem: str,
             "⬇️ Simpan input (.json)",
             data=dump_inputs(st.session_state, module, extra),
             file_name=f"{stem}_input.json", mime="application/json",
-            use_container_width=True, help=help_save,
+            width="stretch", help=help_save,
         )
         c2.file_uploader(
             "Muat input (.json)", type="json",

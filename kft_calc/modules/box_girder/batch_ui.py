@@ -176,7 +176,7 @@ def render(st) -> None:
         st.image(fig_input_geometry(
             {"h": 3000.0, "b_top": 11200.0, "t_top": 400.0, "b_bot": 6300.0,
              "t_bot": 400.0, "t_web": 600.0, "d_duct": 100.0}, csv_names=True),
-            use_container_width=True)
+            width="stretch")
         st.caption("Kolom tendon per ID: 'Aps <ID>' (mm2), 'yp <ID>' dari serat "
                    "atas, 'xp <ID>' dari centerline (kiri negatif), 'fpe <ID>' "
                    "(MPa). Lihat tab Tendon di halaman Satu penampang untuk "
@@ -204,7 +204,7 @@ def render(st) -> None:
     m3.metric("Perhitungan", sum(len(forces.get(s.key, [])) for s in sections))
     m4.metric("Tanpa tendon (beton bertulang)", n_rc)
 
-    if st.button("▶️ Jalankan batch", type="primary", use_container_width=True):
+    if st.button("▶️ Jalankan batch", type="primary", width="stretch"):
         bar = st.progress(0.0, text="Menghitung...")
 
         def prog(i, n, label):
@@ -214,14 +214,37 @@ def render(st) -> None:
         bar.empty()
         st.session_state[KEY] = {"res": res, "forces": forces, "fcpe": fcpe}
         _CACHE.clear()
-        st.session_state.pop("b_full_xlsx", None)
-        st.session_state.pop("b_sheets_pdf", None)
+        _clear_outputs(st)
 
     data = st.session_state.get(KEY)
     if not data:
         return
     res = data["res"]
     _show_results(st, res, data["forces"], data["fcpe"])
+
+
+OUTPUT_KEYS = ("b_xlsx", "b_sum_pdf", "b_sheets_pdf", "b_full_xlsx",
+               "b_zip_crit", "b_zip_sample")
+HEADER_KEYS = {  # field header -> key widget kop
+    "project": "b_sh_project", "client": "b_sh_client",
+    "project_number": "b_sh_project_number", "job": "b_sh_job",
+    "drawing_prefix": "b_sh_prefix", "revision": "b_sh_revision",
+    "version": "b_sh_version", "date": "b_sh_date", "engineer": "b_sh_engineer",
+    "checked_by": "b_sh_checked", "reviewer": "b_sh_reviewer",
+    "status_text": "b_sh_status",
+}
+
+
+def _clear_outputs(st) -> None:
+    """Buang file unduhan yang sudah disiapkan (hasil batch berubah)."""
+    for k in OUTPUT_KEYS:
+        st.session_state.pop(k, None)
+
+
+def _header_now(st) -> dict:
+    """Header dari isian kop di session_state (tanpa menggambar widget)."""
+    return sheet_header(**{f: st.session_state[k] for f, k in HEADER_KEYS.items()
+                           if k in st.session_state})
 
 
 def _header_form(st) -> dict:
@@ -281,241 +304,289 @@ def _show_results(st, res, forces, fcpe) -> None:
                                "bagian": "Bagian", "A_req": "Perlu (mm²)",
                                "station": "Station", "load": "Kombinasi",
                                "n_bad": "Tidak OK"}),
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
     st.markdown("**Envelope penulangan per section**")
-    st.dataframe(envelope_wide(res.envelope), use_container_width=True,
+    st.dataframe(_cached(res, "env_wide",
+                         lambda: envelope_wide(res.envelope)), width="stretch",
                  hide_index=True, height=420)
 
-    st.markdown("**Diagram per bagian**")
-    kind = st.radio("Jenis diagram", ["envelope", "spaghetti"], horizontal=True,
-                    key="b_zone_kind", format_func={
-                        "envelope": "Envelope + penulangan",
-                        "spaghetti": "Spaghetti (semua kombinasi)"}.get)
-    if kind == "spaghetti":
-        figs = _cached(res, "zone_spag", lambda: build_zone_spaghetti(
-            res.detail, res.envelope, [s.station for s in res.sections]))
-        st.caption("Garis tipis: kebutuhan tiap kombinasi (oranye = kombinasi E / "
-                   "gempa). Merah tegas: terpasang; biru tua: envelope "
-                   "kebutuhan; lingkaran ungu / silang hitam: kebutuhan / "
-                   "terpasang tidak OK. Transversal diplot sebagai A/s (mm²/mm).")
-    else:
-        figs = build_batch_figures(res.envelope, mode,
-                                   [s.station for s in res.sections])
-    st.caption("Titik kosong (abu-abu) = tulangan bagian tersebut tidak perlu di "
-               "station itu, misalnya torsi diabaikan (T_u <= 0.25 phi T_cr) sehingga "
-               "A_l dan A_t tidak dihitung.")
-    if figs:
-        tabs = st.tabs([ZONE_LABEL[z] for z in figs])
-        for tab, svg in zip(tabs, figs.values()):
-            with tab:
-                st.image(svg, use_container_width=True)
-
-    st.markdown("**Gaya terfaktor vs tahanan terfaktor (M, V, T)**")
-    basis = st.radio(
-        "Dasar tahanan", ["design", "installed"], horizontal=True, key="b_basis",
-        format_func={
-            "design": "Hasil desain per kombinasi",
-            "installed": "Tulangan envelope terpasang",
-        }.get)
-    runs = res.runs
-    if basis == "installed":
-        if res.installed is None:
-            st.info("Semua kombinasi akan dihitung ulang dengan tulangan envelope "
-                    "(A_s maksimum per tanda momen, sengkang dan A_t envelope).")
-            if st.button("Hitung ulang dengan tulangan envelope"):
-                bar = st.progress(0.0, text="Verifikasi...")
-
-                def prog(i, n, label):
-                    bar.progress(i / n, text=f"{i}/{n}  {label}")
-
-                res.installed = verify_installed(res, forces, fcpe, progress=prog)
-                bar.empty()
-                st.session_state.pop("b_full_xlsx", None)  # termasuk sheet terpasang
-                _CACHE.pop((id(res), "cap_spag_installed"), None)
-                _CACHE.pop((id(res), "cap_ratio_installed"), None)
-                _CACHE.pop((id(res), "force_table_installed"), None)
-        runs = res.installed
-    if runs is not None:
-        if basis == "installed":
-            n_bad = int((runs.status != "OK").sum())
-            st.caption(f"Verifikasi tulangan terpasang: {n_bad} dari {len(runs)} "
-                       "perhitungan tidak OK (tanpa pemeriksaan tata letak resume).")
-        cap_kind = st.radio("Jenis plot", ["governing", "spaghetti", "ratio"],
-                            horizontal=True, key="b_cap_kind", format_func={
-                                "governing": "Kombinasi penentu per station",
-                                "spaghetti": "Spaghetti (semua kombinasi)",
-                                "ratio": "Rasio gaya/tahanan"}.get)
-        if cap_kind == "ratio":
-            cap = _cached(res, f"cap_ratio_{basis}",
-                          lambda: build_ratio_figures(runs, basis))
-            st.caption("Setiap kombinasi dibagi tahanannya sendiri: di atas garis "
-                       "1.0 tidak OK, di bawahnya aman terhadap gaya tersebut "
-                       "(pemeriksaan lain, mis. tulangan longitudinal atau minimum, "
-                       "tidak termasuk). Torsi di bawah 0.25 phi T_cr boleh "
-                       "diabaikan (rasio 0). Lingkaran kosong: di atas skala, "
-                       "termasuk tahanan = 0.")
-        elif cap_kind == "spaghetti":
-            cap = _cached(res, f"cap_spag_{basis}",
-                          lambda: build_spaghetti_figures(runs, basis))
-            st.caption("Garis tipis biru: gaya tiap kombinasi (oranye = kombinasi "
-                       "E / gempa). Merah tegas / putus-putus: tahanan maksimum / "
-                       "minimum antar kombinasi (phi M_n bergantung N_u, phi T_n "
-                       "memakai sisa kaki sengkang setelah geser kombinasi itu); "
-                       "hitam: tahanan kombinasi penentu, jadi garis tipis di "
-                       "atas garis hitam belum tentu gagal. Lingkaran ungu: "
-                       "setiap kombinasi yang gayanya > tahanannya sendiri, "
-                       "silang hitam: tahanannya. Momen dipisah positif/negatif, "
-                       "sumbu dibalik (momen negatif di atas).")
+    # Fragmen: interaksi di satu bagian hanya menjalankan ulang bagian itu,
+    # bukan seluruh halaman (unduhan/plot lain tidak dibangun ulang).
+    @st.fragment
+    def zone_section():
+        """Diagram per bagian tulangan."""
+        st.markdown("**Diagram per bagian**")
+        kind = st.radio("Jenis diagram", ["envelope", "spaghetti"], horizontal=True,
+                        key="b_zone_kind", format_func={
+                            "envelope": "Envelope + penulangan",
+                            "spaghetti": "Spaghetti (semua kombinasi)"}.get)
+        if kind == "spaghetti":
+            figs = _cached(res, "zone_spag", lambda: build_zone_spaghetti(
+                res.detail, res.envelope, [s.station for s in res.sections]))
+            st.caption("Garis tipis: kebutuhan tiap kombinasi (oranye = kombinasi E / "
+                       "gempa). Merah tegas: terpasang; biru tua: envelope "
+                       "kebutuhan; lingkaran ungu / silang hitam: kebutuhan / "
+                       "terpasang tidak OK. Transversal diplot sebagai A/s (mm²/mm).")
         else:
-            st.caption("Tiap station: kombinasi penentu (rasio gaya/tahanan "
-                       "terbesar); momen positif dan negatif dicari terpisah "
-                       "(dua garis, sumbu dibalik). Torsi di bawah 0.25 phi T_cr "
-                       "boleh diabaikan dan tidak ditandai.")
-            cap = build_capacity_figures(runs)
-        if cap:
-            for tab, svg in zip(st.tabs(["Momen", "Geser", "Torsi"]), cap.values()):
+            figs = _cached(res, f"zone_{mode}", lambda: build_batch_figures(
+                res.envelope, mode, [s.station for s in res.sections]))
+        st.caption("Titik kosong (abu-abu) = tulangan bagian tersebut tidak "
+                   "perlu di station itu, misalnya torsi diabaikan (T_u <= "
+                   "0.25 phi T_cr) sehingga A_l dan A_t tidak dihitung.")
+        if figs:
+            tabs = st.tabs([ZONE_LABEL[z] for z in figs])
+            for tab, svg in zip(tabs, figs.values()):
                 with tab:
-                    st.image(svg, use_container_width=True)
+                    st.image(svg, width="stretch")
 
-    st.divider()
-    st.subheader("📥 Unduh")
-    header = _header_form(st)
-    c1, c2 = st.columns(2)
-    c1.download_button("⬇️ Excel (envelope, ringkasan, detail)", to_excel(res),
-                       file_name=f"box_girder_batch_{mode}.xlsx",
-                       mime="application/vnd.openxmlformats-officedocument."
-                            "spreadsheetml.sheet", use_container_width=True)
-    try:
-        c2.download_button("⬇️ PDF ringkasan",
-                           summary_pdf(res, header, basis=basis),
-                           file_name=f"box_girder_batch_{mode}.pdf",
-                           mime="application/pdf", use_container_width=True)
-    except Exception as e:  # noqa: BLE001
-        c2.error(f"Gagal membuat PDF ringkasan: {e}")
+    @st.fragment
+    def cap_section():
+        """Gaya vs tahanan, spaghetti, rasio."""
+        st.markdown("**Gaya terfaktor vs tahanan terfaktor (M, V, T)**")
+        basis = st.radio(
+            "Dasar tahanan", ["design", "installed"], horizontal=True, key="b_basis",
+            format_func={
+                "design": "Hasil desain per kombinasi",
+                "installed": "Tulangan envelope terpasang",
+            }.get)
+        runs = res.runs
+        if basis == "installed":
+            if res.installed is None:
+                st.info("Semua kombinasi akan dihitung ulang dengan tulangan envelope "
+                        "(A_s maksimum per tanda momen, sengkang dan A_t envelope).")
+                if st.button("Hitung ulang dengan tulangan envelope"):
+                    bar = st.progress(0.0, text="Verifikasi...")
 
-    st.markdown("**Lembar gambar (A4 landscape, kop gambar teknik)**")
-    if st.button("Siapkan PDF lembar gambar", help=HELP["sh_make"]):
-        with st.spinner("Menyusun lembar gambar..."):
-            try:
-                st.session_state["b_sheets_pdf"] = (
-                    basis, sheets_pdf(res, header, basis=basis))
-            except Exception as e:  # noqa: BLE001
-                st.error(f"Gagal membuat lembar gambar: {e}")
-    ready = st.session_state.get("b_sheets_pdf")
-    if ready:
-        if ready[0] != basis:
-            st.caption("Lembar disiapkan dengan dasar tahanan lain; siapkan ulang "
-                       "bila perlu.")
-        st.download_button("⬇️ PDF lembar gambar", ready[1],
-                           file_name=f"box_girder_batch_{mode}_lembar.pdf",
-                           mime="application/pdf")
+                    def prog(i, n, label):
+                        bar.progress(i / n, text=f"{i}/{n}  {label}")
 
-    st.markdown("**Output lengkap (semua input dan hasil antara per kombinasi)**")
-    st.caption("Satu sheet per kategori (Input, Penampang, Lentur, Geser, Torsi, "
-               "Cek, ...), satu baris per section x kombinasi. Sheet 'Terpasang - "
-               "...' ikut bila verifikasi tulangan envelope terpasang sudah "
-               "dijalankan. Pembuatan file bisa memakan waktu +/- 20-40 detik.")
-    if st.button("Siapkan Excel output lengkap"):
-        with st.spinner("Menulis Excel output lengkap..."):
-            st.session_state["b_full_xlsx"] = full_excel(res)
-    if st.session_state.get("b_full_xlsx"):
-        st.download_button("⬇️ Excel output lengkap", st.session_state["b_full_xlsx"],
-                           file_name=f"box_girder_batch_{mode}_lengkap.xlsx",
-                           mime="application/vnd.openxmlformats-officedocument."
-                                "spreadsheetml.sheet")
+                    res.installed = verify_installed(res, forces, fcpe, progress=prog)
+                    bar.empty()
+                    _clear_outputs(st)  # unduhan lama tidak memuat hasil terpasang
+                    for name in ("cap_spag_installed", "cap_ratio_installed",
+                                 "force_table_installed", "cap_gov_installed"):
+                        _CACHE.pop((id(res), name), None)
+                    st.rerun()  # seluruh halaman: unduhan & tabel ikut diperbarui
+            runs = res.installed
+        if runs is not None:
+            if basis == "installed":
+                n_bad = int((runs.status != "OK").sum())
+                st.caption(f"Verifikasi tulangan terpasang: {n_bad} dari "
+                           f"{len(runs)} perhitungan tidak OK (tanpa pemeriksaan "
+                           "tata letak resume).")
+            cap_kind = st.radio("Jenis plot", ["governing", "spaghetti", "ratio"],
+                                horizontal=True, key="b_cap_kind", format_func={
+                                    "governing": "Kombinasi penentu per station",
+                                    "spaghetti": "Spaghetti (semua kombinasi)",
+                                    "ratio": "Rasio gaya/tahanan"}.get)
+            if cap_kind == "ratio":
+                cap = _cached(res, f"cap_ratio_{basis}",
+                              lambda: build_ratio_figures(runs, basis))
+                st.caption("Setiap kombinasi dibagi tahanannya sendiri: di atas garis "
+                           "1.0 tidak OK, di bawahnya aman terhadap gaya tersebut "
+                           "(pemeriksaan lain, mis. tulangan longitudinal atau "
+                           "minimum, tidak termasuk). Torsi di bawah 0.25 phi "
+                           "T_cr boleh diabaikan (rasio 0). Lingkaran kosong: di "
+                           "atas skala, termasuk tahanan = 0.")
+            elif cap_kind == "spaghetti":
+                cap = _cached(res, f"cap_spag_{basis}",
+                              lambda: build_spaghetti_figures(runs, basis))
+                st.caption("Garis tipis biru: gaya tiap kombinasi (oranye = kombinasi "
+                           "E / gempa). Merah tegas / putus-putus: tahanan maksimum / "
+                           "minimum antar kombinasi (phi M_n bergantung N_u, phi T_n "
+                           "memakai sisa kaki sengkang setelah geser kombinasi itu); "
+                           "hitam: tahanan kombinasi penentu, jadi garis tipis di "
+                           "atas garis hitam belum tentu gagal. Lingkaran ungu: "
+                           "setiap kombinasi yang gayanya > tahanannya sendiri, "
+                           "silang hitam: tahanannya. Momen dipisah positif/negatif, "
+                           "sumbu dibalik (momen negatif di atas).")
+            else:
+                st.caption("Tiap station: kombinasi penentu (rasio gaya/tahanan "
+                           "terbesar); momen positif dan negatif dicari terpisah "
+                           "(dua garis, sumbu dibalik). Torsi di bawah 0.25 phi T_cr "
+                           "boleh diabaikan dan tidak ditandai.")
+                cap = _cached(res, f"cap_gov_{basis}",
+                              lambda: build_capacity_figures(runs))
+            if cap:
+                for tab, svg in zip(st.tabs(["Momen", "Geser", "Torsi"]), cap.values()):
+                    with tab:
+                        st.image(svg, width="stretch")
 
-    st.markdown("**Laporan rinci (format laporan satu penampang)**")
-    crit = critical_cases(res)
-    labels = {s.key: s.label for s in res.sections}
-    st.caption("Section kritis (penentu tiap bagian): "
-               + "; ".join(f"{labels.get(k, k)} – {ld}" for k, ld in crit))
+    @st.fragment
+    def download_section():
+        """Kop dan unduhan (dibuat on-demand)."""
+        st.divider()
+        st.subheader("📥 Unduh")
+        header = _header_form(st)
+        basis = st.session_state.get("b_basis", "design")
+        st.caption("File dibuat saat tombol 'Siapkan' diklik (bukan setiap kali "
+                   "halaman berubah), lalu tombol unduh muncul.")
+        c1, c2 = st.columns(2)
+        if c1.button("Siapkan Excel ringkasan", width="stretch",
+                     help=HELP["dl_excel"]):
+            with st.spinner("Menulis Excel ringkasan..."):
+                st.session_state["b_xlsx"] = to_excel(res)
+        if st.session_state.get("b_xlsx"):
+            c1.download_button("⬇️ Excel (envelope, ringkasan, detail)",
+                               st.session_state["b_xlsx"],
+                               file_name=f"box_girder_batch_{mode}.xlsx",
+                               mime="application/vnd.openxmlformats-officedocument."
+                                    "spreadsheetml.sheet", width="stretch")
+        if c2.button("Siapkan PDF ringkasan", width="stretch",
+                     help=HELP["dl_pdf"]):
+            with st.spinner("Menyusun PDF ringkasan..."):
+                try:
+                    st.session_state["b_sum_pdf"] = (
+                        basis, summary_pdf(res, header, basis=basis))
+                except Exception as e:  # noqa: BLE001
+                    c2.error(f"Gagal membuat PDF ringkasan: {e}")
+        ready_pdf = st.session_state.get("b_sum_pdf")
+        if ready_pdf:
+            if ready_pdf[0] != basis:
+                c2.caption("Disiapkan dengan dasar tahanan lain; siapkan ulang bila "
+                           "perlu.")
+            c2.download_button("⬇️ PDF ringkasan", ready_pdf[1],
+                               file_name=f"box_girder_batch_{mode}.pdf",
+                               mime="application/pdf", width="stretch")
 
-    tb_basis = basis if runs is not None else "design"
-    table = _cached(res, f"force_table_{tb_basis}", lambda: section_force_table(
-        res, res.installed if tb_basis == "installed" else res.runs))
-    st.markdown("Gaya penentu per section (panduan memilih sampel)")
-    how = "tulangan terpasang" if tb_basis == "installed" else "desain per kombinasi"
-    st.caption(
-        f"Dasar tahanan: {how}. "
-        "Untuk tiap section: kombinasi pemberi M_u+ / M_u− / V_u / T_u terbesar dan "
-        "rasio gaya/tahanannya sendiri terbesar (M, V, T; torsi yang boleh "
-        f"diabaikan = 0, {RATIO_CAP:g} = tahanan 0). Klik baris untuk menjadikannya "
-        "sampel; klik judul kolom untuk mengurutkan.")
-    flt = st.radio("Tampilkan", ["all", "bad", "crit"], horizontal=True,
-                   key="b_tbl_filter", format_func={
-                       "all": "Semua section", "bad": "Ada perhitungan tidak OK",
-                       "crit": "Section kritis"}.get)
-    shown = table
-    if flt == "bad":
-        shown = table[table["Tidak OK"] > 0]
-    elif flt == "crit":
-        ck = {k for k, _ in crit}
-        shown = table[[(int(r.Elem), str(r.Part)) in ck for r in table.itertuples()]]
-    shown = shown.reset_index(drop=True)
-    ratio_fmt = {f"Rasio {k}": st.column_config.NumberColumn(format="%.2f")
-                 for k in "MVT"}
-    event = st.dataframe(
-        shown.style.map(lambda v: "color: #c0392b; font-weight: 600"
-                        if isinstance(v, float) and v > 1 else "",
-                        subset=[f"Rasio {k}" for k in "MVT"]),
-        on_select="rerun", selection_mode="multi-row", hide_index=True,
-        key="b_sec_table", height=320, column_config={
-            "Station": st.column_config.NumberColumn(format="%g"),
-            **ratio_fmt})
-    st.download_button("⬇️ Tabel gaya penentu (CSV)",
-                       table.to_csv(index=False).encode("utf-8-sig"),
-                       file_name=f"box_girder_gaya_penentu_{tb_basis}.csv",
-                       mime="text/csv")
-    picked = [(int(shown.at[i, "Elem"]), str(shown.at[i, "Part"]))
-              for i in event.selection.rows if i < len(shown)]
+        st.markdown("**Lembar gambar (A4 landscape, kop gambar teknik)**")
+        if st.button("Siapkan PDF lembar gambar", help=HELP["sh_make"]):
+            with st.spinner("Menyusun lembar gambar..."):
+                try:
+                    st.session_state["b_sheets_pdf"] = (
+                        basis, sheets_pdf(res, header, basis=basis))
+                except Exception as e:  # noqa: BLE001
+                    st.error(f"Gagal membuat lembar gambar: {e}")
+        ready = st.session_state.get("b_sheets_pdf")
+        if ready:
+            if ready[0] != basis:
+                st.caption("Lembar disiapkan dengan dasar tahanan lain; siapkan ulang "
+                           "bila perlu.")
+            st.download_button("⬇️ PDF lembar gambar", ready[1],
+                               file_name=f"box_girder_batch_{mode}_lembar.pdf",
+                               mime="application/pdf")
 
-    extra = st.multiselect(
-        "Tambah section lain (cari manual)",
-        options=[s.key for s in res.sections], format_func=lambda k: labels[k],
-        key="b_samples")
-    keys = list(dict.fromkeys(picked + list(extra)))
-    choices = st.multiselect(
-        "Laporan untuk kriteria", list(CRITERIA), default=list(CRITERIA),
-        format_func=lambda c: CRITERIA[c][0], key="b_criteria",
-        help="Satu PDF per kombinasi; kriteria dengan kombinasi yang sama digabung.")
-    rows_by_key = {(int(r["Elem"]), str(r["Part"])): r
-                   for r in table.to_dict("records")}
-    sample_list = []  # (key, kombinasi, alasan)
-    for k in keys:
-        row = rows_by_key.get(k)
-        if row is not None:
-            sample_list += sample_cases(row, choices)
-    if keys:
-        with st.expander("Kombinasi tambahan per section (opsional)"):
-            for k in keys:
-                loads = sorted({f["load"] for f in forces.get(k, [])})
-                more = st.multiselect(labels[k], loads, key=f"b_more_{k}")
-                have = {ld for kk, ld, _ in sample_list if kk == k}
-                sample_list += [(k, ld, "pilihan manual") for ld in more
-                                if ld not in have]
-    if sample_list:
-        st.dataframe(pd.DataFrame(
-            [{"Section": labels[k], "Kombinasi": ld, "Alasan": why}
-             for k, ld, why in sample_list]), hide_index=True)
-        st.caption(f"{len(sample_list)} PDF akan dibuat untuk {len(keys)} section.")
-    sample_cases_ = [(k, ld) for k, ld, _ in sample_list]
-    sample_why = [why for _, _, why in sample_list]
-    d1, d2 = st.columns(2)
-    if d1.button("Buat ZIP PDF section kritis", use_container_width=True):
-        with st.spinner("Membuat laporan..."):
-            st.session_state["b_zip_crit"] = reports_zip(crit, res, forces, fcpe,
-                                                         header)[0]
-    if st.session_state.get("b_zip_crit"):
-        d1.download_button("⬇️ ZIP PDF section kritis",
-                           st.session_state["b_zip_crit"],
-                           file_name="box_girder_kritis.zip",
-                           mime="application/zip", use_container_width=True)
-    if sample_cases_ and d2.button("Buat ZIP PDF sampel", use_container_width=True):
-        with st.spinner("Membuat laporan..."):
-            st.session_state["b_zip_sample"] = reports_zip(
-                sample_cases_, res, forces, fcpe, header, reasons=sample_why)[0]
-    if st.session_state.get("b_zip_sample"):
-        d2.download_button("⬇️ ZIP PDF sampel", st.session_state["b_zip_sample"],
-                           file_name="box_girder_sampel.zip",
-                           mime="application/zip", use_container_width=True)
+        st.markdown("**Output lengkap (semua input dan hasil antara per kombinasi)**")
+        st.caption("Satu sheet per kategori (Input, Penampang, Lentur, Geser, Torsi, "
+                   "Cek, ...), satu baris per section x kombinasi. Sheet 'Terpasang - "
+                   "...' ikut bila verifikasi tulangan envelope terpasang sudah "
+                   "dijalankan. Pembuatan file bisa memakan waktu +/- 20-40 detik.")
+        if st.button("Siapkan Excel output lengkap"):
+            with st.spinner("Menulis Excel output lengkap..."):
+                st.session_state["b_full_xlsx"] = full_excel(res)
+        if st.session_state.get("b_full_xlsx"):
+            st.download_button("⬇️ Excel output lengkap",
+                               st.session_state["b_full_xlsx"],
+                               file_name=f"box_girder_batch_{mode}_lengkap.xlsx",
+                               mime="application/vnd.openxmlformats-officedocument."
+                                    "spreadsheetml.sheet")
+
+    @st.fragment
+    def report_section():
+        """Tabel gaya penentu dan laporan rinci."""
+        st.markdown("**Laporan rinci (format laporan satu penampang)**")
+        crit = critical_cases(res)
+        labels = {s.key: s.label for s in res.sections}
+        st.caption("Section kritis (penentu tiap bagian): "
+                   + "; ".join(f"{labels.get(k, k)} – {ld}" for k, ld in crit))
+
+        header = _header_now(st)
+        basis = st.session_state.get("b_basis", "design")
+        tb_basis = ("installed" if basis == "installed"
+                    and res.installed is not None else "design")
+        table = _cached(res, f"force_table_{tb_basis}", lambda: section_force_table(
+            res, res.installed if tb_basis == "installed" else res.runs))
+        st.markdown("Gaya penentu per section (panduan memilih sampel)")
+        how = ("tulangan terpasang" if tb_basis == "installed"
+               else "desain per kombinasi")
+        st.caption(
+            f"Dasar tahanan: {how}. "
+            "Untuk tiap section: kombinasi pemberi M_u+ / M_u− / V_u / T_u "
+            "terbesar dan rasio gaya/tahanannya sendiri terbesar (M, V, T; torsi "
+            f"yang boleh diabaikan = 0, {RATIO_CAP:g} = tahanan 0). Klik baris "
+            "untuk menjadikannya sampel; klik judul kolom untuk mengurutkan.")
+        flt = st.radio("Tampilkan", ["all", "bad", "crit"], horizontal=True,
+                       key="b_tbl_filter", format_func={
+                           "all": "Semua section", "bad": "Ada perhitungan tidak OK",
+                           "crit": "Section kritis"}.get)
+        shown = table
+        if flt == "bad":
+            shown = table[table["Tidak OK"] > 0]
+        elif flt == "crit":
+            ck = {k for k, _ in crit}
+            shown = table[[(int(r.Elem), str(r.Part)) in ck
+                           for r in table.itertuples()]]
+        shown = shown.reset_index(drop=True)
+        ratio_fmt = {f"Rasio {k}": st.column_config.NumberColumn(format="%.2f")
+                     for k in "MVT"}
+        event = st.dataframe(
+            shown.style.map(lambda v: "color: #c0392b; font-weight: 600"
+                            if isinstance(v, float) and v > 1 else "",
+                            subset=[f"Rasio {k}" for k in "MVT"]),
+            on_select="rerun", selection_mode="multi-row", hide_index=True,
+            key="b_sec_table", height=320, column_config={
+                "Station": st.column_config.NumberColumn(format="%g"),
+                **ratio_fmt})
+        st.download_button("⬇️ Tabel gaya penentu (CSV)",
+                           table.to_csv(index=False).encode("utf-8-sig"),
+                           file_name=f"box_girder_gaya_penentu_{tb_basis}.csv",
+                           mime="text/csv")
+        picked = [(int(shown.at[i, "Elem"]), str(shown.at[i, "Part"]))
+                  for i in event.selection.rows if i < len(shown)]
+
+        extra = st.multiselect(
+            "Tambah section lain (cari manual)",
+            options=[s.key for s in res.sections], format_func=lambda k: labels[k],
+            key="b_samples")
+        keys = list(dict.fromkeys(picked + list(extra)))
+        choices = st.multiselect(
+            "Laporan untuk kriteria", list(CRITERIA), default=list(CRITERIA),
+            format_func=lambda c: CRITERIA[c][0], key="b_criteria",
+            help="Satu PDF per kombinasi; kriteria dengan kombinasi yang sama "
+                 "digabung.")
+        rows_by_key = {(int(r["Elem"]), str(r["Part"])): r
+                       for r in table.to_dict("records")}
+        sample_list = []  # (key, kombinasi, alasan)
+        for k in keys:
+            row = rows_by_key.get(k)
+            if row is not None:
+                sample_list += sample_cases(row, choices)
+        if keys:
+            with st.expander("Kombinasi tambahan per section (opsional)"):
+                for k in keys:
+                    loads = sorted({f["load"] for f in forces.get(k, [])})
+                    more = st.multiselect(labels[k], loads, key=f"b_more_{k}")
+                    have = {ld for kk, ld, _ in sample_list if kk == k}
+                    sample_list += [(k, ld, "pilihan manual") for ld in more
+                                    if ld not in have]
+        if sample_list:
+            st.dataframe(pd.DataFrame(
+                [{"Section": labels[k], "Kombinasi": ld, "Alasan": why}
+                 for k, ld, why in sample_list]), hide_index=True)
+            st.caption(f"{len(sample_list)} PDF akan dibuat untuk {len(keys)} section.")
+        sample_cases_ = [(k, ld) for k, ld, _ in sample_list]
+        sample_why = [why for _, _, why in sample_list]
+        d1, d2 = st.columns(2)
+        if d1.button("Buat ZIP PDF section kritis", width="stretch"):
+            with st.spinner("Membuat laporan..."):
+                st.session_state["b_zip_crit"] = reports_zip(crit, res, forces, fcpe,
+                                                             header)[0]
+        if st.session_state.get("b_zip_crit"):
+            d1.download_button("⬇️ ZIP PDF section kritis",
+                               st.session_state["b_zip_crit"],
+                               file_name="box_girder_kritis.zip",
+                               mime="application/zip", width="stretch")
+        if sample_cases_ and d2.button("Buat ZIP PDF sampel", width="stretch"):
+            with st.spinner("Membuat laporan..."):
+                st.session_state["b_zip_sample"] = reports_zip(
+                    sample_cases_, res, forces, fcpe, header, reasons=sample_why)[0]
+        if st.session_state.get("b_zip_sample"):
+            d2.download_button("⬇️ ZIP PDF sampel", st.session_state["b_zip_sample"],
+                               file_name="box_girder_sampel.zip",
+                               mime="application/zip", width="stretch")
+
+    zone_section()
+    cap_section()
+    download_section()
+    report_section()

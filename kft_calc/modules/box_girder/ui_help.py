@@ -194,6 +194,10 @@ HELP: dict[str, str] = {
     "sh_engineer": "Nama/inisial pembuat.",
     "sh_checked": "Nama/inisial pemeriksa.",
     "sh_reviewer": "Nama/inisial yang menyetujui.",
+    "dl_excel": "Envelope, ringkasan, detail, run, gaya penentu, pengaturan. Untuk "
+                "ribuan run pembuatan +/- 10-30 detik.",
+    "dl_pdf": "Laporan ringkasan batch (pengaturan, ringkasan, semua plot, "
+              "envelope). Tahanan mengikuti 'Dasar tahanan'. +/- 10-30 detik.",
     "sh_make": "Satu halaman A4 landscape per plot batch (per bagian tulangan, "
                "spaghetti, gaya vs tahanan, rasio) dengan kop gambar, daftar "
                "tidak OK dan pengaturan. Tahanan mengikuti pilihan 'Dasar "

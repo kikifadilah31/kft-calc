@@ -144,11 +144,11 @@ def main() -> None:
     with st.expander("Ilustrasi notasi (penampang dan spiral)", expanded=True):
         try:
             st.image(fig_input_confinement(D, cover, d_sp),
-                     use_container_width=True)
+                     width="stretch")
         except Exception as e:  # noqa: BLE001 - input sementara bisa belum valid
             st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
-    if st.button("🔢 Hitung", type="primary", use_container_width=True):
+    if st.button("🔢 Hitung", type="primary", width="stretch"):
         # Validasi input
         try:
             inputs = ConfinementInput(fc=fc, fyh=fyh, D=D, cover=cover, d_sp=d_sp)
@@ -297,7 +297,7 @@ def main() -> None:
                 file_name=output_filename,
                 mime=mime,
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
         except Exception as e:
             st.error(f"❌ Gagal menghasilkan laporan:\n\n{e}")

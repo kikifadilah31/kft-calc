@@ -73,7 +73,7 @@ def _y_t_from_overrides(ov: dict, h: float) -> float | None:
 def _show_notation(st, build) -> None:
     """Tampilkan gambar notasi; geometri tidak valid -> peringatan."""
     try:
-        st.image(build(), use_container_width=True)
+        st.image(build(), width="stretch")
     except Exception as e:  # noqa: BLE001 - input sementara bisa belum konsisten
         st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
@@ -148,7 +148,7 @@ def _show_result(st, inputs: BoxGirderInput, result: BoxGirderOutput) -> None:
             }
             for c in result.checks
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -194,7 +194,7 @@ def _show_result(st, inputs: BoxGirderInput, result: BoxGirderOutput) -> None:
                 }
                 for r in result.schedule
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -505,7 +505,7 @@ def main() -> None:
                                   key=keyed(st, "in_tendon_text", ""),
                                   label_visibility="collapsed",
                                   help=HELP["tendon_text"])
-            if st.button("Terapkan ke tabel", use_container_width=True):
+            if st.button("Terapkan ke tabel", width="stretch"):
                 try:
                     st.session_state["tendon_df"] = _tendon_frame(
                         parse_tendon_text(pasted), pd)
@@ -518,7 +518,7 @@ def main() -> None:
                         "centerline box)")
             df = st.data_editor(
                 st.session_state["tendon_df"], num_rows="dynamic",
-                use_container_width=True, height=320,
+                width="stretch", height=320,
                 key=f"tendon_editor_{st.session_state['tendon_ver']}",
                 column_config={
                     "ID": st.column_config.TextColumn(
@@ -735,7 +735,7 @@ def main() -> None:
     bars.setdefault("d_stirrup", 19.0)
     bars.setdefault("s", 150.0)
 
-    if st.button("🔢 Hitung", type="primary", use_container_width=True):
+    if st.button("🔢 Hitung", type="primary", width="stretch"):
         try:
             inputs = BoxGirderInput(
                 fc=fc, lam=lam, wc=wc, fpu=fpu, fpy_ratio=fpy_ratio, fpe=fpe,
@@ -772,7 +772,7 @@ def main() -> None:
     for tab, key in zip(tabs, keys):
         with tab:
             if figs[key]:
-                st.image(figs[key], use_container_width=True)
+                st.image(figs[key], width="stretch")
             else:
                 st.caption(result.strain_compat_note)
 
@@ -805,7 +805,7 @@ def main() -> None:
                 else "text/plain"
             ),
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
     except Exception as e:
         st.error(f"❌ Gagal menghasilkan laporan:\n\n{e}")

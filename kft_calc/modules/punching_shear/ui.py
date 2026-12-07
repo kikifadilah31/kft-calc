@@ -187,11 +187,11 @@ def main() -> None:
                      expanded=True):
         try:
             st.image(fig_input_punching(D, t, cover, a_1, a_2, position),
-                     use_container_width=True)
+                     width="stretch")
         except Exception as e:  # noqa: BLE001 - input sementara bisa belum valid
             st.warning(f"Gambar notasi belum bisa digambar dari input ini: {e}")
 
-    if st.button("🔢 Hitung", type="primary", use_container_width=True):
+    if st.button("🔢 Hitung", type="primary", width="stretch"):
         try:
             inputs = PunchingShearInput(
                 P_u=P_u,
@@ -313,7 +313,7 @@ def main() -> None:
                 file_name=output_filename,
                 mime=mime,
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
         except Exception as e:
             st.error(f"❌ Gagal menghasilkan laporan:\n\n{e}")

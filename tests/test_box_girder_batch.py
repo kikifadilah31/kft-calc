@@ -747,3 +747,39 @@ def test_station_minor_tick_labels(monkeypatch):
         for x in range(0, 271, 5)])
     bs.fig_ratio(runs, "M")
     assert "10" in seen["minor"] and "50" not in seen["minor"]
+
+
+def test_batch_ui_downloads_on_demand(data, monkeypatch):
+    """Excel/PDF ringkasan tidak dibangun di setiap rerun, hanya saat diminta."""
+    from streamlit.testing.v1 import AppTest
+
+    from kft_calc.modules.box_girder import batch_ui
+
+    calls = {"xlsx": 0, "pdf": 0}
+    real_x, real_p = batch_ui.to_excel, batch_ui.summary_pdf
+
+    def xlsx(res):
+        calls["xlsx"] += 1
+        return real_x(res)
+
+    def pdf(res, header, **kw):
+        calls["pdf"] += 1
+        return real_p(res, header, **kw)
+
+    monkeypatch.setattr(batch_ui, "to_excel", xlsx)
+    monkeypatch.setattr(batch_ui, "summary_pdf", pdf)
+    secs, forces, fcpe = data
+    res = run_batch(secs, forces, fcpe, BatchSettings())
+    at = AppTest.from_file("kft_calc/modules/box_girder/ui.py", default_timeout=120)
+    at.session_state["page"] = "Batch semua section"
+    at.session_state[batch_ui.KEY] = {"res": res, "forces": forces, "fcpe": fcpe}
+    at.run()
+    at.radio(key="b_zone_kind").set_value("spaghetti").run()
+    assert not at.exception and calls == {"xlsx": 0, "pdf": 0}
+    next(b for b in at.button if b.label == "Siapkan Excel ringkasan").click().run()
+    next(b for b in at.button if b.label == "Siapkan PDF ringkasan").click().run()
+    assert not at.exception and calls == {"xlsx": 1, "pdf": 1}
+    assert at.session_state["b_xlsx"][:2] == b"PK"
+    assert at.session_state["b_sum_pdf"][1][:4] == b"%PDF"
+    at.run()  # unduhan tersimpan, tidak dibangun ulang
+    assert calls == {"xlsx": 1, "pdf": 1}

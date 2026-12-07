@@ -341,6 +341,11 @@ plot per halaman. Urutannya: diagram per bagian tulangan, spaghetti per bagian, 
 Isian kop ada di expander *Kop lembar gambar dan laporan* di bagian unduh. Isian yang sama juga dipakai
 untuk header PDF ringkasan dan laporan rinci. Isian ini tidak ikut disimpan ke file `.json`.
 
+Semua file unduhan dibuat saat tombol *Siapkan …* diklik, bukan setiap kali halaman berubah;
+untuk ribuan run satu file bisa memakan 10–30 detik. Bagian hasil (diagram, gaya vs tahanan,
+unduhan, laporan rinci) berjalan sendiri-sendiri, sehingga mengganti pilihan plot tidak
+menghitung ulang bagian lain.
+
 **Memilih sampel laporan rinci.** Di atas pilihan sampel ada tabel **gaya penentu per section**
 (mengikuti dasar tahanan yang dipilih). Untuk tiap section tabel berisi kombinasi pemberi M_u+ maks,
 M_u− maks, V_u maks, T_u maks, rasio gaya/tahanan sendiri terbesar untuk M, V, T (999 = tahanan 0),
