@@ -4,7 +4,6 @@ Simpan dan muat input UI (kft_calc/shared/ui_state.py) untuk semua modul.
 
 import json
 from enum import Enum
-from pathlib import Path
 
 import pytest
 
@@ -57,72 +56,3 @@ def test_file_stem():
     assert file_stem("box_girder", "Proyek A/B", "STA 71") == \
         "box_girder_Proyek-A-B_STA-71"
     assert file_stem("", "") == "input"
-
-
-# ── Simpan -> muat di aplikasi ──────────────────────────────────────────────
-
-def _widget_state(at) -> dict:
-    ws = [*at.number_input, *at.selectbox, *at.radio, *at.checkbox,
-          *at.text_input, *at.text_area]
-    return {w.key: w.value for w in ws if w.key and w.key.startswith("in_")}
-
-
-def _metrics(at) -> list:
-    return [(m.label, m.value) for m in at.metric]
-
-
-CHANGES = {
-    "punching_shear": {"in_P_u": 15000.0, "in_t": 2800.0, "in_use_bo_override": True,
-                       "in_project": "Revisi", "in_position": "edge"},
-    "confinement": {"in_fc": 35.0, "in_D": 1800.0, "in_d_sp": 19.0,
-                    "in_element_id": "PIER-02"},
-}
-
-
-@pytest.mark.parametrize("module", ["punching_shear", "confinement"])
-def test_save_then_load_restores_ui(module):
-    import importlib
-
-    from streamlit.testing.v1 import AppTest
-
-    ui = importlib.import_module(f"kft_calc.modules.{module}.ui")
-    enum_keys = ui.ENUM_KEYS
-
-    def fresh():
-        at = AppTest.from_file(str(Path(ui.__file__)), default_timeout=120)
-        at.run()
-        return at
-
-    # 1. ubah sebagian input (lewat file buatan sendiri agar enum ikut dites)
-    at1 = fresh()
-    base = _widget_state(at1)
-    raw0 = json.dumps({"kft_calc_input": 1, "module": module,
-                       "inputs": {**base, **CHANGES[module]}}, default=str)
-    vals, _, notes = load_inputs(raw0, module, enum_keys)
-    assert not notes
-    for k, v in vals.items():
-        at1.session_state[k] = v
-    extra = None
-    at1.run()
-    assert not at1.exception
-    saved = _widget_state(at1)
-    for k in CHANGES[module]:
-        assert k in saved
-
-    # 2. simpan, lalu muat di sesi baru
-    raw = dump_inputs(saved, module, extra)
-    vals, ext, notes = load_inputs(raw, module, enum_keys)
-    assert not notes
-    at2 = AppTest.from_file(str(Path(ui.__file__)), default_timeout=120)
-    for k, v in vals.items():
-        at2.session_state[k] = v
-    at2.run()
-    assert not at2.exception
-    assert not [w.value for w in at2.warning if "Session State" in w.value]
-    assert _widget_state(at2) == saved
-
-    # 3. hasil hitungan sama
-    for at in (at1, at2):
-        next(b for b in at.button if "Hitung" in b.label).click().run()
-        assert not at.exception
-    assert _metrics(at1) == _metrics(at2) and _metrics(at1)

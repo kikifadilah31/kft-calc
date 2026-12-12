@@ -3,8 +3,8 @@ Peluncur antarmuka tiap modul (`kft-calc ui <modul>`).
 
 Semua berjalan lokal (localhost) tanpa koneksi internet; laporan PDF
 dikompilasi oleh paket Python `typst`.
-- Box girder: aplikasi NiceGUI, bawaan jendela desktop (`--browser` = tab).
-- Modul lain: server Streamlit (statistik pemakaian dimatikan).
+Semua modul memakai aplikasi NiceGUI: bawaan jendela desktop, `--browser`
+membukanya di tab browser.
 """
 
 from __future__ import annotations
@@ -22,9 +22,6 @@ UI_MODULES: dict[str, tuple[str, str]] = {
     "punching-shear": ("punching_shear", "Punching shear pilecap"),
     "box-girder": ("box_girder", "Kapasitas penampang box girder"),
 }
-
-# modul yang UI-nya NiceGUI (dijalankan sebagai `python -m <modul>.ui`)
-NICEGUI_MODULES = {"box-girder"}
 
 MISSING_HINT = """\
 Paket '{pkg}' tidak ditemukan di lingkungan Python ini.
@@ -45,33 +42,26 @@ def ui_script(module: str) -> Path:
 
 def ui_command(module: str, port: int | None = None,
                browser: bool = False) -> list[str]:
-    """Perintah untuk menjalankan UI modul."""
-    if module in NICEGUI_MODULES:
-        cmd = [sys.executable, "-m",
-               f"kft_calc.modules.{UI_MODULES[module][0]}.ui"]
-        if browser:
-            cmd.append("--browser")
-        if port:
-            cmd += ["--port", str(port)]
-        return cmd
-    cmd = [sys.executable, "-m", "streamlit", "run", str(ui_script(module)),
-           "--browser.gatherUsageStats=false"]
+    """Perintah untuk menjalankan UI modul (`python -m <modul>.ui`)."""
+    ui_script(module)  # validasi nama modul
+    cmd = [sys.executable, "-m", f"kft_calc.modules.{UI_MODULES[module][0]}.ui"]
+    if browser:
+        cmd.append("--browser")
     if port:
-        cmd += ["--server.port", str(port)]
+        cmd += ["--port", str(port)]
     return cmd
 
 
 def launch_ui(module: str, port: int | None = None, browser: bool = False) -> int:
     """Jalankan UI modul (memblokir sampai jendela/server ditutup)."""
-    pkg = "nicegui" if module in NICEGUI_MODULES else "streamlit"
-    if importlib.util.find_spec(pkg) is None:
-        print(MISSING_HINT.format(pkg=pkg))
+    if importlib.util.find_spec("nicegui") is None:
+        print(MISSING_HINT.format(pkg="nicegui"))
         return 1
     title = UI_MODULES[module][1] if module in UI_MODULES else module
     print("=" * 60)
     print(f"KFT-CALC - {title.upper()}")
     print("=" * 60)
-    if module in NICEGUI_MODULES and not browser:
+    if not browser:
         print("Aplikasi terbuka di jendela tersendiri (lokal, tanpa internet).")
         print("Tutup jendela aplikasi untuk keluar.")
     else:

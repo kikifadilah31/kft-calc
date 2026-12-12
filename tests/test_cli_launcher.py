@@ -1,8 +1,8 @@
 """Tes perintah tunggal `kft-calc` dan peluncur UI (tanpa menyalakan server)."""
 
 import sys
-from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from kft_calc.cli import app
@@ -16,20 +16,17 @@ def test_ui_scripts_exist():
         assert ui_script(module).is_file()
 
 
-def test_ui_command_runs_streamlit_offline():
-    cmd = ui_command("punching-shear", port=8600)
-    assert cmd[:4] == [sys.executable, "-m", "streamlit", "run"]
-    assert Path(cmd[4]).parts[-2:] == ("punching_shear", "ui.py")
-    assert "--browser.gatherUsageStats=false" in cmd
-    assert cmd[-2:] == ["--server.port", "8600"]
-
-
-def test_ui_command_box_girder_nicegui():
-    """Box girder: aplikasi NiceGUI, jendela desktop kecuali --browser."""
-    mod = [sys.executable, "-m", "kft_calc.modules.box_girder.ui"]
-    assert ui_command("box-girder") == mod
-    assert ui_command("box-girder", port=8600, browser=True) == [
+@pytest.mark.parametrize("module, folder", [
+    ("box-girder", "box_girder"), ("punching-shear", "punching_shear"),
+    ("confinement", "confinement")])
+def test_ui_command_nicegui(module, folder):
+    """Semua modul: aplikasi NiceGUI, jendela desktop kecuali --browser."""
+    mod = [sys.executable, "-m", f"kft_calc.modules.{folder}.ui"]
+    assert ui_command(module) == mod
+    assert ui_command(module, port=8600, browser=True) == [
         *mod, "--browser", "--port", "8600"]
+    with pytest.raises(ValueError):
+        ui_command("tidak-ada")
 
 
 def test_cli_help_lists_commands():

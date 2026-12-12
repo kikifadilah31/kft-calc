@@ -4,13 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kft-calc"
-version = "0.3.0"
+version = "0.3.1"
 description = "Perhitungan struktur beton jembatan (AASHTO LRFD) dengan laporan Typst/PDF, berjalan lokal"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "typer",
-    "streamlit",
     "typst",
     "pandas",
     "jinja2",

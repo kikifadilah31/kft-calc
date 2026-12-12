@@ -95,8 +95,7 @@ echo.
 echo ============================================
 echo   MEMBUKA: !RUNNER! ui !MODULE!
 echo ============================================
-echo   Box girder: jendela aplikasi, tutup jendelanya untuk keluar.
-echo   Modul lain: tab browser, tutup jendela ini untuk berhenti.
+echo   Aplikasi terbuka di jendela tersendiri, tutup jendelanya untuk keluar.
 echo.
 !RUNNER! ui !MODULE!
 goto :end

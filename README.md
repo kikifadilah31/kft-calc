@@ -18,7 +18,7 @@ Python menghitung, Jinja2 menyisipkan hasil ke template, dan Typst merender lapo
 ## Instalasi untuk pengguna
 
 Aplikasi dipasang sekali (butuh internet), lalu berjalan **lokal di PC tanpa internet**: antarmuka
-terbuka di browser dari server di komputer sendiri, dan laporan PDF dikompilasi oleh paket Python
+terbuka sebagai jendela aplikasi di komputer sendiri, dan laporan PDF dikompilasi oleh paket Python
 `typst` yang ikut terpasang. Tidak perlu memasang Python, Typst, LaTeX, atau git secara terpisah.
 
 ### Cara termudah: `run_kft_calc.bat`
@@ -32,10 +32,10 @@ terbuka di browser dari server di komputer sendiri, dan laporan PDF dikompilasi 
 2. Unduh [`run_kft_calc.bat`](run_kft_calc.bat), simpan di mana saja, lalu klik dua kali.
 3. Pilih **[2] Pasang / perbarui** saat pertama kali. uv mengunduh Python dan semua paket yang
    dibutuhkan.
-4. Berikutnya pilih **[1] Jalankan**, lalu pilih modul. Box girder terbuka sebagai jendela aplikasi
-   tersendiri (tutup jendelanya untuk keluar); modul lain terbuka di browser (tutup jendela konsol
-   untuk berhenti). Jendela box girder memakai Microsoft Edge WebView2, yang sudah ada di Windows
-   10/11.
+4. Berikutnya pilih **[1] Jalankan**, lalu pilih modul. Setiap modul terbuka sebagai jendela aplikasi
+   tersendiri (tutup jendelanya untuk keluar). Jendela memakai Microsoft Edge WebView2, yang sudah
+   ada di Windows 10/11. Tambahkan `--browser` (misalnya `kft-calc ui confinement --browser`) untuk
+   membukanya di tab browser.
 
 | Menu | Fungsi | Internet |
 |---|---|---|
@@ -74,7 +74,7 @@ Opsi `--port 8600` memakai port lain bila 8501 sudah terpakai. Laporan diberi na
 |---|---|
 | `uv belum terpasang` | pasang uv (langkah 1), lalu buka ulang jendela |
 | `kft-calc` tidak dikenali setelah pasang | tutup dan buka ulang terminal (PATH diperbarui oleh `uv tool update-shell`) |
-| Browser tidak terbuka otomatis | buka alamat yang tertulis di jendela konsol, biasanya `http://localhost:8501` |
+| Jendela tidak muncul | jalankan dengan `--browser`, lalu buka alamat yang tertulis di konsol (box girder `http://localhost:8502`, confinement `8503`, punching shear `8504`) |
 | Port sudah terpakai | tutup jendela aplikasi lain, atau `kft-calc ui box-girder --port 8600` |
 | Laporan tanpa logo | normal pada versi publik; kotak logo di kop laporan dibiarkan kosong |
 
@@ -94,7 +94,7 @@ uv run kft-calc ui box-girder
 kft_calc/
 ├── __init__.py          PACKAGE_ROOT, ASSETS_DIR, OutputFormat, build_output_filename
 ├── shared/              renderer.py (Jinja2 -> Typst -> PDF), svg.py (gambar), ui_help.py
-├── cli.py, launcher.py  perintah `kft-calc` dan peluncur UI (Streamlit / NiceGUI)
+├── cli.py, launcher.py  perintah `kft-calc` dan peluncur UI (NiceGUI)
 ├── assets/              template.typ (kop, custom-eq), logo opsional
 └── modules/
     ├── confinement/     core.py, cli.py, ui.py, report.typ
@@ -120,7 +120,7 @@ Pengaturan batch box girder tidak ikut disimpan.
 Setiap modul memisahkan:
 
 - `core.py`: model input/output Pydantic dan perhitungan murni (tanpa I/O).
-- `cli.py` / `ui.py`: antarmuka Typer dan Streamlit (box girder: NiceGUI).
+- `cli.py` / `ui.py`: antarmuka Typer dan NiceGUI.
 - `report.typ`: template laporan. Tidak ada perhitungan di Typst; semua angka dari Python.
 
 ### Tes dan aturan
